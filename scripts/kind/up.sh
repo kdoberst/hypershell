@@ -295,7 +295,7 @@ success "CNPG clusters ready"
 
 if [[ -z "${KIND_KEYCLOAK_URL:-}" ]]; then
   info "Waiting for Keycloak..."
-  kube wait --for=condition=available deployment/keycloak -n keycloak --timeout=180s
+  kube wait --for=condition=available deployment/keycloak -n keycloak --timeout=360s
   success "Keycloak ready"
 fi
 
@@ -623,7 +623,7 @@ if [[ -n "${PORT_SUFFIX}" ]]; then
     kube set env deployment/keycloak -n keycloak \
       KC_HOSTNAME="https://${KEYCLOAK_HOSTNAME}${PORT_SUFFIX}"
     kube rollout restart deployment/keycloak -n keycloak
-    kube wait --for=condition=available deployment/keycloak -n keycloak --timeout=120s
+    kube wait --for=condition=available deployment/keycloak -n keycloak --timeout=360s
   fi
 
   if ! is_swapped web-console; then

@@ -56,11 +56,14 @@ spec:
             limits:
               cpu: "2"
               memory: 2Gi
+          # start-dev runs Quarkus augmentation on every boot. In Kind that
+          # plus schema init and realm import commonly exceeds 150s, so a
+          # 30×5s probe kills the container just as :9000 comes up.
           startupProbe:
             httpGet:
               path: /health/started
               port: 9000
-            failureThreshold: 30
+            failureThreshold: 60
             periodSeconds: 5
           readinessProbe:
             httpGet:
