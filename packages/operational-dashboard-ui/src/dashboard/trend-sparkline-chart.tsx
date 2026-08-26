@@ -15,10 +15,12 @@ interface SparklineDatum {
 }
 
 export function TrendSparklineChart({
-  trend,
-}: {
+  trend, label, yAxisLabel
+}: Readonly<{
   trend: OperationalMetricTrend;
-}) {
+  label: string;
+  yAxisLabel: string;
+}>) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(220);
 
@@ -46,27 +48,27 @@ export function TrendSparklineChart({
   }
 
   const chartData: SparklineDatum[] = trend.points.map((point) => ({
-    name: trend.yAxisLabel,
+    name: yAxisLabel,
     x: point.label,
     y: point.value,
   }));
 
   const formatTooltip = (datum: SparklineDatum) =>
-    `${datum.x}: ${String(datum.y)} ${trend.yAxisLabel.toLowerCase()}`;
+    `${datum.x}: ${String(datum.y)} ${yAxisLabel.toLowerCase()}`;
 
   return (
-    <div ref={containerRef} style={{ height: 88, width: "100%" }}>
+    <div ref={containerRef} style={{ height: 52, width: "100%" }}>
       <ChartGroup
-        ariaDesc={trend.label}
-        ariaTitle={trend.label}
+        ariaDesc={label}
+        ariaTitle={label}
         containerComponent={
           <ChartVoronoiContainer
             constrainToVisibleArea
             labels={({ datum }) => formatTooltip(datum as SparklineDatum)}
           />
         }
-        height={88}
-        padding={{ bottom: 4, left: 4, right: 4, top: 4 }}
+        height={52}
+        padding={{ bottom: 2, left: 2, right: 2, top: 2 }}
         themeColor={ChartThemeColor.blue}
         width={width}
       >

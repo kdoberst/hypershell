@@ -2,24 +2,19 @@ import type {
   DashboardControlPlane,
   DashboardInvocationContext,
 } from "@openshift-online/hypershell-operational-dashboard-ui";
-import {
-  buildOperationalDashboardRefreshStatus,
-  mockOperationalDashboardMetrics,
-  mockOperationalDashboardSourceNote,
-} from "@openshift-online/hypershell-operational-dashboard-ui";
+import { mockOperationalDashboardMetrics } from "@openshift-online/hypershell-operational-dashboard-ui";
 
 export function createMockDashboardControlPlane(): DashboardControlPlane {
   return {
-    getOperationalMetrics(context: DashboardInvocationContext) {
+    async getOperationalMetrics(context: DashboardInvocationContext) {
       context.signal?.throwIfAborted();
 
-      return Promise.resolve({
+      await new Promise((resolve) => setTimeout(resolve, 2000)); // This is just for demos for now
+
+      return {
         ...mockOperationalDashboardMetrics,
-        refreshStatus: buildOperationalDashboardRefreshStatus(
-          new Date(),
-          mockOperationalDashboardSourceNote,
-        ),
-      });
+        lastSuccessfulRefresh: new Date(),
+      };
     },
   };
 }
