@@ -4,18 +4,14 @@ export interface OperationalMetricTrendPoint {
 }
 
 export interface OperationalMetricTrend {
-  label: string;
   points: readonly OperationalMetricTrendPoint[];
-  xAxisLabel: string;
-  yAxisLabel: string;
 }
 
 export interface OperationalMetric {
-  delta: string;
   id: string;
-  subtitle: string;
-  title: string;
+  total?: string;
   trend?: OperationalMetricTrend;
+  unit?: string;
   value: string;
 }
 
@@ -31,9 +27,8 @@ export interface OperationalDashboardRefreshStatus {
 }
 
 export interface OperationalDashboardMetrics {
+  lastSuccessfulRefresh: Date;
   metrics: readonly OperationalMetric[];
-  refreshStatus: OperationalDashboardRefreshStatus;
-  signupTrend: readonly SignupTrendPoint[];
 }
 
 export interface DashboardInvocationContext {

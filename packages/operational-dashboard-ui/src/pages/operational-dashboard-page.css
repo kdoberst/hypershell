@@ -1,7 +1,0 @@
-/*
- * Widget menus render in a document-level popper. Hide Remove until product
- * supports an add-widgets drawer to restore removed tiles.
- */
-body.hypershell-operational-dashboard [data-ouia-component-id="remove-widget"] {
-  display: none !important;
-}

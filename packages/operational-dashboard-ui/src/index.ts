@@ -31,7 +31,6 @@ export {
 } from "./dashboard/dashboard-data";
 export {
   mockOperationalDashboardMetrics,
-  mockOperationalDashboardSourceNote,
 } from "./fixtures/mock-operational-dashboard-metrics";
 export { ResourceRefreshButton } from "./shared/resource-refresh-button";
 export {

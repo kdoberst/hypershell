@@ -1,8 +1,6 @@
 import {
   Alert,
   Bullseye,
-  Card,
-  CardBody,
   Content,
   EmptyState,
   EmptyStateBody,
@@ -11,18 +9,14 @@ import {
   Spinner,
   Flex,
   FlexItem,
-  Split,
-  SplitItem,
-  Stack,
-  StackItem,
   Title,
 } from "@patternfly/react-core";
 import {
-  ClockIcon,
   ClusterIcon,
   CubesIcon,
-  UserIcon,
   UsersIcon,
+  MicrochipIcon,
+  MemoryIcon,
 } from "@patternfly/react-icons";
 import {
   GridLayout,
@@ -31,66 +25,26 @@ import {
   type WidgetMapping,
 } from "@patternfly/widgetized-dashboard";
 import "@patternfly/widgetized-dashboard/dist/esm/styles.css";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  type PropsWithChildren,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import type {
-  OperationalDashboardMetrics,
-  OperationalDashboardRefreshStatus,
-  OperationalMetric,
-  SignupTrendPoint,
-} from "../application/dashboard-types";
-import {
-  buildOperationalDashboardRefreshStatus,
-  operationalDashboardMetricsQueryKey,
-  operationalDashboardRefreshPollMilliseconds,
-  operationalDashboardStaleMilliseconds,
-} from "../dashboard/dashboard-data";
-import { defaultDashboardLayoutTemplate } from "../dashboard/dashboard-layout-template";
-import { TrendSparklineChart } from "../dashboard/trend-sparkline-chart";
-import { useDashboardUi } from "../dashboard-ui-provider";
+import type { OperationalDashboardMetrics } from "../application/dashboard-types";
+import { defaultDashboardLayoutTemplate, SUMMARY_WIDGET_HEIGHT } from "../dashboard/dashboard-layout-template";
+import { UtilizationChart } from "../dashboard/utilization-chart";
 import { ResourceRefreshButton } from "../shared/resource-refresh-button";
-import "./operational-dashboard-page.css";
+import "./dashboard-widget.css";
+import { MetricCard, SummaryCard } from "./dashboard-widget";
+import { useGetMetricsData } from "./get-metrics-data";
+
+const OPERATIONAL_DASHBOARD_BODY_CLASS = "hypershell-operational-dashboard";
 
 const template = defaultDashboardLayoutTemplate;
-const OPERATIONAL_DASHBOARD_BODY_CLASS = "hypershell-operational-dashboard";
-const REMOVE_WIDGET_MENU_SELECTOR = '[data-ouia-component-id="remove-widget"]';
 
-function hideRemoveWidgetMenuItems(root: ParentNode) {
-  root
-    .querySelectorAll<HTMLElement>(REMOVE_WIDGET_MENU_SELECTOR)
-    .forEach((node) => {
-      node.hidden = true;
-      node.style.display = "none";
-    });
-
-  root
-    .querySelectorAll<HTMLElement>(".pf-v6-c-menu__list-item")
-    .forEach((node) => {
-      const label = node.querySelector(".pf-v6-c-menu__item-text");
-      if (label === null) {
-        return;
-      }
-
-      if (label.textContent.trim() === "Remove") {
-        node.hidden = true;
-        node.style.display = "none";
-      }
-    });
-}
-
-const LAYOUT_STORAGE_KEY = "hypershell.operational-dashboard.layout.v2";
+const LAYOUT_STORAGE_KEY = "hypershell.operational-dashboard.layout.v6";
 const REFRESH_DASHBOARD_ARIA_LABEL = "Refresh dashboard metrics";
 const CUSTOM_COLUMNS: Record<Variants, number> = {
   xl: 4,
-  lg: 3,
-  md: 3,
+  lg: 4,
+  md: 4,
   sm: 1,
 };
 
@@ -126,92 +80,7 @@ function restoreRequiredWidgets(
   }, {} as ExtendedTemplateConfig);
 }
 
-function withRefreshStatusFromFetch(
-  metrics: OperationalDashboardMetrics,
-  fetchedAt: number,
-): OperationalDashboardMetrics {
-  return {
-    ...metrics,
-    refreshStatus: buildOperationalDashboardRefreshStatus(
-      new Date(fetchedAt),
-      metrics.refreshStatus.sourceNote,
-    ),
-  };
-}
-
-function WidgetContent({ children }: PropsWithChildren) {
-  return (
-    <Card isPlain isFullHeight>
-      <CardBody>{children}</CardBody>
-    </Card>
-  );
-}
-
-function MetricCard({ metric }: { metric: OperationalMetric }) {
-  return (
-    <WidgetContent>
-      <Content>
-        {metric.trend ? (
-          <Stack hasGutter>
-            <StackItem>
-              <Flex justifyContent={{ default: "justifyContentCenter" }}>
-                <FlexItem>
-                  <h2>{metric.value}</h2>
-                </FlexItem>
-              </Flex>
-            </StackItem>
-            <StackItem>
-              <TrendSparklineChart trend={metric.trend} />
-            </StackItem>
-          </Stack>
-        ) : (
-          <h2>{metric.value}</h2>
-        )}
-        <small>{metric.subtitle}</small>
-        <p>
-          <small>{metric.delta} vs previous period</small>
-        </p>
-      </Content>
-    </WidgetContent>
-  );
-}
-
-function SignupTrendCard({
-  signupTrend,
-}: {
-  signupTrend: readonly SignupTrendPoint[];
-}) {
-  return (
-    <WidgetContent>
-      <Split hasGutter>
-        {signupTrend.map((point) => (
-          <SplitItem key={point.label}>
-            <Content>
-              <h3>{point.value}</h3>
-              <small>{point.label}</small>
-            </Content>
-          </SplitItem>
-        ))}
-      </Split>
-    </WidgetContent>
-  );
-}
-
-function RefreshCard({
-  refreshStatus,
-}: {
-  refreshStatus: OperationalDashboardRefreshStatus;
-}) {
-  return (
-    <WidgetContent>
-      <Content>
-        <p>Last successful refresh: {refreshStatus.lastSuccessfulRefresh}</p>
-        <p>Cadence: {refreshStatus.cadence}</p>
-        <small>{refreshStatus.sourceNote}</small>
-      </Content>
-    </WidgetContent>
-  );
-}
+const METRIC_WIDGET_DEFAULTS = { h: 3, maxH: 5, minH: 2, w: 1 };
 
 function createWidgetMapping(
   metrics: OperationalDashboardMetrics,
@@ -220,56 +89,97 @@ function createWidgetMapping(
     metrics.metrics.map((metric) => [metric.id, metric]),
   );
 
-  const renderMetric = (metricId: string) => {
+  const renderMetric = (
+    metricId: string,
+    subtitle: string,
+    title: string,
+    metricType: "metric" | "utilization",
+  ) => {
     const metric = metricById.get(metricId);
     if (!metric) {
       return (
-        <WidgetContent>
-          <Bullseye>
-            <EmptyState headingLevel="h3" variant={EmptyStateVariant.sm}>
-              <Title headingLevel="h3">Metric unavailable</Title>
-              <EmptyStateBody>
-                This widget is not configured in the dashboard metrics payload.
-              </EmptyStateBody>
-            </EmptyState>
-          </Bullseye>
-        </WidgetContent>
+        <Bullseye>
+          <EmptyState headingLevel="h3" variant={EmptyStateVariant.sm}>
+            <Title headingLevel="h3">Metric unavailable</Title>
+            <EmptyStateBody>
+              This information not currently available.
+            </EmptyStateBody>
+          </EmptyState>
+        </Bullseye>
       );
     }
 
-    return <MetricCard metric={metric} />;
+    return metricType === "metric" ? (
+      <MetricCard metric={metric} subtitle={subtitle} title={title} />
+    ) : (
+      <UtilizationChart metric={metric} />
+    );
   };
 
   return {
+    summary: {
+      defaults: {
+        h: SUMMARY_WIDGET_HEIGHT,
+        maxH: SUMMARY_WIDGET_HEIGHT + 2,
+        minH: METRIC_WIDGET_DEFAULTS.minH,
+        w: 1,
+      },
+      config: { icon: <UsersIcon />, title: "Summary" },
+      renderWidget: () => <SummaryCard metrics={metrics.metrics} />,
+    },
     "active-users": {
-      defaults: { h: 5, maxH: 7, minH: 5, w: 1 },
+      defaults: METRIC_WIDGET_DEFAULTS,
       config: { icon: <UsersIcon />, title: "Active users" },
-      renderWidget: () => renderMetric("active-users"),
+      renderWidget: () =>
+        renderMetric("active-users", "", "Active users", "metric"),
     },
     "provisioned-gateways": {
-      defaults: { h: 5, maxH: 7, minH: 5, w: 1 },
+      defaults: METRIC_WIDGET_DEFAULTS,
       config: { icon: <ClusterIcon />, title: "Provisioned gateways" },
-      renderWidget: () => renderMetric("provisioned-gateways"),
+      renderWidget: () =>
+        renderMetric(
+          "provisioned-gateways",
+          "",
+          "Provisioned gateways",
+          "metric",
+        ),
     },
     "provisioned-sandboxes": {
-      defaults: { h: 5, maxH: 7, minH: 5, w: 1 },
+      defaults: METRIC_WIDGET_DEFAULTS,
       config: { icon: <CubesIcon />, title: "Provisioned sandboxes" },
-      renderWidget: () => renderMetric("provisioned-sandboxes"),
+      renderWidget: () =>
+        renderMetric(
+          "provisioned-sandboxes",
+          "",
+          "Provisioned sandboxes",
+          "metric",
+        ),
     },
-    refresh: {
-      defaults: { h: 5, maxH: 7, minH: 4, w: 4 },
-      config: { icon: <ClockIcon />, title: "Refresh status" },
-      renderWidget: () => <RefreshCard refreshStatus={metrics.refreshStatus} />,
+    namespaces: {
+      defaults: METRIC_WIDGET_DEFAULTS,
+      config: { icon: <CubesIcon />, title: "Namespaces" },
+      renderWidget: () =>
+        renderMetric("namespaces", "", "Namespaces", "metric"),
     },
-    signups: {
-      defaults: { h: 3, maxH: 6, minH: 3, w: 1 },
-      config: { icon: <UserIcon />, title: "User signups" },
-      renderWidget: () => renderMetric("signups"),
+    nodes: {
+      defaults: METRIC_WIDGET_DEFAULTS,
+      config: { icon: <ClusterIcon />, title: "Nodes" },
+      renderWidget: () => renderMetric("nodes", "", "Nodes", "metric"),
     },
-    "signup-trend": {
-      defaults: { h: 5, maxH: 8, minH: 4, w: 8 },
-      config: { icon: <UsersIcon />, title: "Signup trend" },
-      renderWidget: () => <SignupTrendCard signupTrend={metrics.signupTrend} />,
+    cpu: {
+      defaults: METRIC_WIDGET_DEFAULTS,
+      config: { icon: <MicrochipIcon />, title: "CPU" },
+      renderWidget: () => renderMetric("cpu", "", "CPU", "utilization"),
+    },
+    memory: {
+      defaults: METRIC_WIDGET_DEFAULTS,
+      config: { icon: <MemoryIcon />, title: "Memory" },
+      renderWidget: () => renderMetric("memory", "", "Memory", "utilization"),
+    },
+    pods: {
+      defaults: METRIC_WIDGET_DEFAULTS,
+      config: { icon: <CubesIcon />, title: "Pods" },
+      renderWidget: () => renderMetric("pods", "", "Pods", "utilization"),
     },
   };
 }
@@ -282,38 +192,19 @@ export interface OperationalDashboardPageProps {
 export function OperationalDashboardPage({
   metrics,
   title = "HyperShell operational dashboard",
-}: OperationalDashboardPageProps) {
-  const { dashboard } = useDashboardUi();
-  const queryClient = useQueryClient();
-  const metricsQuery = useQuery({
+}: Readonly<OperationalDashboardPageProps>) {
+  const metricsQuery = useGetMetricsData({
     enabled: metrics === undefined,
-    queryFn: ({ signal }) => dashboard.getOperationalMetrics(signal),
-    queryKey: operationalDashboardMetricsQueryKey(),
-    refetchInterval: operationalDashboardRefreshPollMilliseconds,
-    staleTime: operationalDashboardStaleMilliseconds,
   });
-  const dashboardMetrics = useMemo(():
-    OperationalDashboardMetrics | undefined => {
-    if (metrics !== undefined) {
-      return metrics;
-    }
+  const dashboardMetrics = metrics ?? metricsQuery.data;
 
-    if (metricsQuery.data === undefined) {
-      return undefined;
-    }
+  useEffect(() => {
+    document.body.classList.add(OPERATIONAL_DASHBOARD_BODY_CLASS);
 
-    return withRefreshStatusFromFetch(
-      metricsQuery.data,
-      metricsQuery.dataUpdatedAt,
-    );
-  }, [metrics, metricsQuery.data, metricsQuery.dataUpdatedAt]);
-  const handleRefresh = useCallback(async () => {
-    await queryClient.fetchQuery({
-      queryFn: ({ signal }) => dashboard.getOperationalMetrics(signal),
-      queryKey: operationalDashboardMetricsQueryKey(),
-      staleTime: 0,
-    });
-  }, [dashboard, queryClient]);
+    return () => {
+      document.body.classList.remove(OPERATIONAL_DASHBOARD_BODY_CLASS);
+    };
+  }, []);
 
   const savedTemplate = useMemo<ExtendedTemplateConfig>(() => {
     if (typeof window === "undefined") {
@@ -341,28 +232,6 @@ export function OperationalDashboardPage({
       dashboardMetrics ? createWidgetMapping(dashboardMetrics) : undefined,
     [dashboardMetrics],
   );
-
-  useEffect(() => {
-    document.body.classList.add(OPERATIONAL_DASHBOARD_BODY_CLASS);
-    hideRemoveWidgetMenuItems(document.body);
-
-    const observer = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        for (const node of mutation.addedNodes) {
-          if (node instanceof HTMLElement) {
-            hideRemoveWidgetMenuItems(node);
-          }
-        }
-      }
-    });
-
-    observer.observe(document.body, { childList: true, subtree: true });
-
-    return () => {
-      observer.disconnect();
-      document.body.classList.remove(OPERATIONAL_DASHBOARD_BODY_CLASS);
-    };
-  }, []);
 
   const handleTemplateChange = (nextTemplate: ExtendedTemplateConfig) => {
     if (!preservesRequiredWidgets(nextTemplate)) {
@@ -403,7 +272,7 @@ export function OperationalDashboardPage({
               ariaLabel={REFRESH_DASHBOARD_ARIA_LABEL}
               isRefreshing={metricsQuery.isFetching}
               onRefresh={() => {
-                void handleRefresh();
+                void metricsQuery.refetch();
               }}
             />
           </FlexItem>
