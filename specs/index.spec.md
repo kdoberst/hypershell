@@ -53,6 +53,7 @@ Machine-readable index for autonomous reconciliation (`/reconcile` skill).
 | `platform/e2e-testing.spec.md` | platform | Infra drivers, e2e test suite, CI workflow, deploy overlays | ALL | local-development, control-plane, openshell-gateway-routing |
 | `platform/api-server-observability.spec.md` | platform | API OTel SDK bootstrap, HTTP/gRPC server spans, W3C trace continuation, request metrics | API | web-console/tracing, security, local-development, e2e-testing |
 | `platform/gateway-metrics-dashboard.spec.md` | platform | Gateway phase metrics, Prometheus scrape, BFF metrics proxy, GatewayMetricsDashboard | API, WEB, BFF | api-server-observability, local-development, web-console/architecture, oidc-integration |
+| `platform/registered-users-metrics.spec.md` | platform | Registered users metric, BFF metrics proxy, metrics data fetch | API, WEB, BFF | gateway-metrics-dashboard, api-server-observability, rbac-enforcement, web-console/architecture, oidc-integration |
 | `platform/control-plane-observability.spec.md` | platform | CP OTel SDK bootstrap, reconcile spans, gRPC client spans, watch lifecycle, K8s API spans, reconcile metrics | CP | api-server-observability, control-plane, security, local-development |
 | `standards/ui/foundations.spec.md` | standards | UI foundations | WEB | - |
 | `standards/ui/brand-color.spec.md` | standards | Red Hat brand color | WEB | foundations, accessibility |
