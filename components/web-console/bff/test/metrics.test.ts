@@ -30,4 +30,15 @@ describe("prometheus metrics parsing", () => {
 
     expect(payload.count).toBe(12);
   });
+
+  it("zero-fills missing registered user samples", () => {
+    const payload = userMetricsFromPrometheus({
+      status: "success",
+      data: {
+        result: [],
+      },
+    });
+
+    expect(payload.count).toBe(0);
+  });
 });

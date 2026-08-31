@@ -623,6 +623,21 @@ label-selected pod informer.
 5. ~~**Config-hash missing DB credentials**~~: Resolved in SR-W1. `applyConfigHashAnnotation` now includes `openshell-gateway-db-credentials` Secret.
 6. ~~**RoleBinding watcher missing**~~: Resolved in KC-W2. CP now watches 7 resource types (added RoleBindings via `WatchRoleBindings` gRPC stream).
 
+### registered-users-metrics.spec.md
+
+| # | Requirement | Status | Gap | Code Location | Wave |
+|---|-------------|--------|-----|---------------|------|
+| USR-01 | Registered Users Metric | Present | - | `plugins/users/metrics.go`, `plugins/users/dao.go`, `plugins/users/plugin.go` | USR-W1 |
+| USR-02 | Prometheus Scrape via Existing Stack | Present | Depends on `gateway-metrics-dashboard` DASH-02..04; no additional deploy manifests | `deploy/base/prometheus/` (shared ServiceMonitor) | USR-W1 |
+| USR-03 | BFF Metrics Proxy Route | Present | - | `bff/src/metrics/routes.ts`, `bff/src/metrics/prometheus.ts` | USR-W1 |
+| USR-04 | UI Metrics Data Layer | Present | - | `packages/gateway-management-ui/src/metrics/user-metrics-data.ts`, `src/index.ts` | USR-W1 |
+
+**Scoped analysis notes:**
+
+- All four requirements are present. USR-02 reuses the Prometheus stack from `gateway-metrics-dashboard.spec.md`; no new Kubernetes resources were required.
+- Dashboard UI, SPA routes, and navigation are intentionally out of scope per the spec.
+- Verification added: API collector unit tests (`plugins/users/metrics_test.go`), BFF Prometheus parsing and route integration tests (`bff/test/metrics.test.ts`, `bff/test/metrics.routes.test.ts`).
+
 ---
 
 ## Reconciliation History
@@ -658,3 +673,4 @@ label-selected pod informer.
 | 2026-08-21 | working tree | Executed HYPERSHELL-49 SA-W1..W3 | pending final recount | Added nested REST/OpenAPI, generated SDKs, durable persistence/audit, exact gateway-scoped Keycloak clients, one-time verified secret delivery, role-capped authorization, expiration/revoke/delete reconciliation, and gateway cleanup barriers. |
 | 2026-08-21 | working tree | Executed HYPERSHELL-49 SA-W4 | pending final recount | Extended the CLI generator for the nested gateway collection; added create/list/get/revoke/delete commands, explicit mode-0600 one-time credential output, expiration handling, workspace guidance, and secret-redaction tests. |
 | 2026-08-31 | working tree | Reconciled gateway-metrics-dashboard.spec.md (DASH-01..08) | pending | Wired Prometheus into base/kind kustomizations; BFF `/api/metrics/gateways` proxy; `/dashboard` route with sidebar nav; GatewayMetricsDashboard already present from prior branch work. Registered users metric deferred to separate spec. |
+| 2026-08-31 | working tree | Reconciled registered-users-metrics.spec.md (USR-01..04) | 100% | API `hypershell_users_registered_total` collector; BFF `GET /api/metrics/users`; `fetchRegisteredUserMetrics` data layer; verification tests. No dashboard UI (out of scope). Prometheus scrape reuses gateway-metrics deploy stack. |
