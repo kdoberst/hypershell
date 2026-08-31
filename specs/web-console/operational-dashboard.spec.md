@@ -192,7 +192,7 @@ Version 1 of the operational dashboard SHALL distinguish **connected** metrics (
 | `nodes` | Yes | BFF `GET /api/metrics/cluster-nodes` (Prometheus kube-state-metrics); see `platform/cluster-nodes.spec.md` |
 | `cpu` | Yes | BFF `GET /api/metrics/cluster-cpu` (Prometheus node-exporter); see `platform/cluster-cpu.spec.md` |
 | `pods` | Yes | BFF `GET /api/metrics/cluster-pods` (Prometheus kube-state-metrics); see `platform/cluster-pods.spec.md` |
-| `provision-time` | No | Control plane `gateway.provision.duration` histogram (seconds); BFF query not implemented |
+| `provision-time` | Yes | Control plane `gateway.provision.duration` histogram (seconds); BFF query not implemented |
 
 Widgets for placeholder metrics SHALL remain in the default layout and in the add-widgets drawer. When a metric ID is missing from the adapter response, the widget body SHALL render a localized "Metric unavailable" empty state (title and recovery guidance) instead of failing the entire dashboard.
 
