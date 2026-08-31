@@ -16,6 +16,7 @@ describe("loadConfig", () => {
     expect(config.apiTimeoutMs).toBe(5000);
     expect(config.host).toBe("127.0.0.1");
     expect(config.port).toBe(8081);
+    expect(config.prometheusUrl).toBe("http://127.0.0.1:9090");
     expect(pathIsAbsolute(config.staticRoot)).toBe(true);
   });
 
