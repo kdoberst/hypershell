@@ -191,7 +191,7 @@ Version 1 of the operational dashboard SHALL distinguish **connected** metrics (
 | `memory` | Yes | BFF `GET /api/metrics/cluster-memory` (Prometheus node-exporter); see `platform/cluster-memory.spec.md` |
 | `nodes` | No | — |
 | `cpu` | Yes | BFF `GET /api/metrics/cluster-cpu` (Prometheus node-exporter); see `platform/cluster-cpu.spec.md` |
-| `pods` | No | See `platform/cluster-pods.spec.md` |
+| `pods` | Yes | BFF `GET /api/metrics/cluster-pods` (Prometheus kube-state-metrics); see `platform/cluster-pods.spec.md` |
 | `provision-time` | No | Control plane `gateway.provision.duration` histogram (seconds); BFF query not implemented |
 
 Widgets for placeholder metrics SHALL remain in the default layout and in the add-widgets drawer. When a metric ID is missing from the adapter response, the widget body SHALL render a localized "Metric unavailable" empty state (title and recovery guidance) instead of failing the entire dashboard.
@@ -246,13 +246,9 @@ The default layout template (`defaultDashboardLayoutTemplate`) SHALL place these
 | `usage-summary` | Column 0, top |
 | `system-summary` | Column 0, below usage summary |
 | `gateway-status` | Column 1, spans two metric rows |
-| `provisioned-sandboxes` | Column 2, top |
-| `memory` | Column 3, top |
 | `active-users` | Column 2, second row |
 
 **Note:** Widget type `active-users` is superseded by `registered-users` per `platform/registered-users.spec.md` RU-05. New implementations SHALL use `registered-users` only.
-| `cpu` | Column 3, second row |
-| `pods` | Column 3, third row |
 
 Widget titles in the layout template SHALL be localized via `localizeDashboardLayoutTemplate` using the package `messages` catalog.
 
