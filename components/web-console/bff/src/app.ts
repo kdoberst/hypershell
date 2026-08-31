@@ -13,6 +13,7 @@ import {
   type BrowserRuntimeConfig,
   type ServerConfig,
 } from "./config.js";
+import { registerMetricsRoutes } from "./metrics/routes.js";
 import { tokenExpired } from "./tokens.js";
 import {
   disabledTracing,
@@ -47,6 +48,7 @@ declare module "fastify" {
 function isApplicationRoute(pathname: string): boolean {
   return (
     pathname === "/" ||
+    pathname === "/dashboard" ||
     pathname === "/login" ||
     pathname === "/gateways/new" ||
     /^\/gateways\/[^/]+\/?$/u.test(pathname)
@@ -363,6 +365,8 @@ export async function buildApp(
     reply.code(202);
     return { status: "accepted" };
   });
+
+  registerMetricsRoutes(app, config);
 
   app.all("/api/*", async (request, reply) => {
     // Start one BFF server span per proxied request. It continues a valid

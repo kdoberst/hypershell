@@ -5,9 +5,11 @@
 
 ## Purpose
 
-Expose the live count of Gateway instances by phase  -  Running, Provisioning, Degraded, and Failed  -  as a built-in dashboard in the HyperShell web console, so operators can assess fleet health at a glance without leaving the product UI or querying Prometheus directly. The metric is collected by a custom Prometheus Collector in the API server that queries the database on each scrape; it is scraped by a Prometheus instance deployed alongside the platform; and it is surfaced in the web console through a BFF proxy route that shields the browser from direct Prometheus access.
+Expose the live count of Gateway instances by phase — Running, Provisioning, Degraded, and Failed — as a built-in dashboard in the HyperShell web console, so operators can assess fleet health at a glance without leaving the product UI or querying Prometheus directly. The metric is collected by a custom Prometheus Collector in the API server that queries the database on each scrape; it is scraped by a Prometheus instance deployed alongside the platform; and it is surfaced in the web console through a BFF proxy route that shields the browser from direct Prometheus access.
 
 This specification covers the full vertical slice: the API server metric, the Prometheus deployment and scrape configuration, the BFF metrics route, the shared dashboard component, the SPA route and navigation, and the Kubernetes manifests required to deploy and operate the pipeline on any cluster.
+
+Registered-user or other platform metrics are out of scope for this specification.
 
 ## Requirements
 
@@ -15,7 +17,7 @@ This specification covers the full vertical slice: the API server metric, the Pr
 
 The API server SHALL expose a custom Prometheus Collector named `hypershell_gateways_total` with a `phase` label that reports the current count of Gateway instances in each of the four known phases: `Running`, `Provisioning`, `Degraded`, and `Failed`.
 
-The Collector SHALL query the database once per scrape via `CountByPhase`  -  a single `SELECT phase, count(*) FROM gateways GROUP BY phase`  -  and emit one `GaugeValue` sample per phase. All four phases SHALL be emitted on every scrape, even when a phase count is zero, so Prometheus never observes a gap in the series.
+The Collector SHALL query the database once per scrape via `CountByPhase` — a single `SELECT phase, count(*) FROM gateways GROUP BY phase` — and emit one `GaugeValue` sample per phase. All four phases SHALL be emitted on every scrape, even when a phase count is zero, so Prometheus never observes a gap in the series.
 
 When the database query fails, the Collector SHALL emit a `prometheus.NewInvalidMetric` so the scrape registers as failed and the error is surfaced to Prometheus rather than silently dropped.
 
@@ -68,9 +70,9 @@ The `/metrics` path SHALL remain unauthenticated, consistent with the existing `
 
 Every cluster to which HyperShell is deployed SHALL include a Prometheus Operator and a Prometheus instance capable of scraping the `hypershell_gateways_total` metric without requiring cluster-specific manual configuration.
 
-The Prometheus Operator SHALL be vendored as `deploy/kind/infrastructure/prometheus-operator-bundle.yaml` (pinned to a specific release) and applied as a cluster-level infrastructure dependency before application manifests, in the same layer as cert-manager and CNPG.
+The Prometheus Operator SHALL be vendored as `deploy/kind/infrastructure/prometheus-operator-bundle.yaml` (pinned to a specific release) and listed in `deploy/kind/infrastructure/kustomization.yaml` so it is applied as a cluster-level infrastructure dependency before application manifests, in the same layer as cert-manager and CNPG.
 
-A `Prometheus` CR, a `ServiceAccount`, a `ClusterRole`, and a `ClusterRoleBinding` SHALL be declared in `deploy/base/prometheus/` and applied as application-level resources. The `Prometheus` CR SHALL:
+A `Prometheus` CR, a `ServiceAccount`, a `ClusterRole`, and a `ClusterRoleBinding` SHALL be declared under `deploy/base/prometheus/` and included from `deploy/base/kustomization.yaml` as application-level resources. The `Prometheus` CR SHALL:
 
 - Use the `prometheus` `ServiceAccount`
 - Set `runAsNonRoot: true` with a non-zero `runAsUser`
@@ -93,7 +95,7 @@ The `ClusterRole` SHALL grant `get`, `list`, and `watch` on `nodes`, `nodes/metr
 
 ### Requirement: DASH-04 -- ServiceMonitor Scrape Configuration
 
-A `ServiceMonitor` resource named `hypershell-api-server` SHALL exist in `hypershell-system` and SHALL be included in the base kustomization so it is applied to every cluster. The `ServiceMonitor` SHALL:
+A `ServiceMonitor` resource named `hypershell-api-server` SHALL exist in `hypershell-system` under `deploy/base/prometheus/servicemonitor.yaml` and SHALL be applied through the `deploy/base/prometheus/` kustomization included from `deploy/base/kustomization.yaml`. The `ServiceMonitor` SHALL:
 
 - Select Services with label `app: hypershell-api-server`
 - Scrape the named port `metrics` at path `/metrics` over plain HTTP
@@ -103,7 +105,7 @@ The named port `metrics` on the `hypershell-api-server` Service SHALL map to por
 
 #### Scenario: ServiceMonitor is applied as part of base
 
-- GIVEN `deploy/base/kustomization.yaml` references `servicemonitor.yaml`
+- GIVEN `deploy/base/kustomization.yaml` references `prometheus/`
 - WHEN kustomize builds the base
 - THEN the `ServiceMonitor` resource SHALL be included in the rendered manifests
 
@@ -122,18 +124,18 @@ The web-console BFF SHALL expose `GET /api/metrics/gateways` as a same-origin pr
 
 The BFF SHALL accept a `PROMETHEUS_URL` environment variable (validated as an HTTP or HTTPS origin, no credentials, no path) defaulting to `http://127.0.0.1:9090`. The route SHALL query `GET {PROMETHEUS_URL}/api/v1/query?query=hypershell_gateways_total` with a 10-second timeout.
 
-The response SHALL be `{ "counts": { "Running": N, "Provisioning": N, "Degraded": N, "Failed": N } }` where each value is an integer. Phases absent from the Prometheus response SHALL NOT be omitted from the JSON; the client is responsible for defaulting absent phases to zero.
+The response SHALL be `{ "counts": { "Running": N, "Provisioning": N, "Degraded": N, "Failed": N } }` where each value is an integer. The BFF SHALL always include all four phases in the JSON response. When Prometheus returns no sample for a phase, the BFF SHALL set that phase to `0`.
 
 When Prometheus is unreachable or returns a non-`200` status, or when the Prometheus response body has `status != "success"`, the BFF SHALL respond with HTTP `502` and `{ "error": "Metrics unavailable", "statusCode": 502 }`. The BFF SHALL NOT propagate raw Prometheus error messages to the browser.
 
-The `/api/metrics/gateways` route SHALL be exempt from the general `/api/*` proxy handler: it does not forward to the API server, it does not require or forward a bearer token, and it does not require a Prometheus authentication header in its current form.
+The `/api/metrics/gateways` route SHALL be registered before the general `/api/*` proxy handler. It SHALL NOT forward to the API server, SHALL NOT require or forward a bearer token, and SHALL NOT require a Prometheus authentication header in its current form.
 
-When OIDC is enabled, the route SHALL still require a valid session (the existing session-enforcement hook applies to all non-exempt paths). When OIDC is disabled, no session is required.
+When OIDC is enabled, the route handler SHALL require a valid BFF session with a present `accessToken`. When OIDC is disabled, no session is required. An unauthenticated request when OIDC is enabled SHALL receive HTTP `401` with `{ "error": "Unauthorized", "statusCode": 401 }`.
 
 #### Scenario: Successful metrics fetch
 
 - GIVEN Prometheus is reachable at `PROMETHEUS_URL` and returns `hypershell_gateways_total` samples
-- WHEN the SPA calls `GET /api/metrics/gateways`
+- WHEN the SPA calls `GET /api/metrics/gateways` with a valid session
 - THEN the BFF SHALL respond with HTTP `200` and `{ "counts": { "Running": N, "Provisioning": N, "Degraded": N, "Failed": N } }`
 
 #### Scenario: Prometheus unreachable
@@ -149,11 +151,27 @@ When OIDC is enabled, the route SHALL still require a valid session (the existin
 - WHEN the BFF processes the response
 - THEN the BFF SHALL respond with HTTP `502` and `{ "error": "Metrics unavailable", "statusCode": 502 }`
 
+#### Scenario: Missing phases are zero-filled by the BFF
+
+- GIVEN Prometheus returns only `hypershell_gateways_total{phase="Running"} 5`
+- WHEN the SPA calls `GET /api/metrics/gateways`
+- THEN the BFF SHALL respond with HTTP `200`
+- AND `counts.Provisioning`, `counts.Degraded`, and `counts.Failed` SHALL each be `0`
+
+#### Scenario: Unauthenticated metrics request is rejected when OIDC is enabled
+
+- GIVEN OIDC is enabled on the BFF
+- AND the caller has no valid session
+- WHEN the SPA calls `GET /api/metrics/gateways`
+- THEN the BFF SHALL respond with HTTP `401` and `{ "error": "Unauthorized", "statusCode": 401 }`
+
 ---
 
 ### Requirement: DASH-06 -- Dashboard Component
 
 The `gateway-management-ui` shared library SHALL export a `GatewayMetricsDashboard` React component that renders the `hypershell_gateways_total` phase counts as four PatternFly `Card` components inside a `Gallery`.
+
+The page heading SHALL be localized as **Gateway metrics** (`app.metrics.dashboard.title`).
 
 Each card SHALL display the phase name (localized via `react-intl`) in the PatternFly semantic status color for that phase, the numeric count in a large heading, and a pluralized gateway count label. The phase-to-color mapping SHALL be:
 
@@ -166,7 +184,7 @@ Each card SHALL display the phase name (localized via `react-intl`) in the Patte
 
 The component SHALL use TanStack Query with `queryKey: ["gateways", "metrics"]` and SHALL refetch every `30_000` ms to stay aligned with the Prometheus scrape interval.
 
-While loading, the component SHALL render a PatternFly `Spinner` with a localized `aria-label`. When the query has errored or produced no data, the component SHALL render a PatternFly `EmptyState` with a localized error title and recovery guidance. When data is available, the component SHALL render all four phase cards, defaulting absent phases from the API response to `0`.
+While loading, the component SHALL render a PatternFly `Spinner` with a localized `aria-label`. When the query has errored or produced no data, the component SHALL render a PatternFly `EmptyState` with a localized error title and recovery guidance. When data is available, the component SHALL render all four phase cards.
 
 All user-visible strings SHALL be declared with `defineMessages` and rendered through `FormattedMessage` or `intl.formatMessage`. No literal string SHALL appear in JSX.
 
@@ -204,6 +222,8 @@ All user-visible strings SHALL be declared with `defineMessages` and rendered th
 
 The web console SPA SHALL expose the dashboard at the `/dashboard` route. The route SHALL be included in the React Router route tree under the authenticated application layout.
 
+Any authenticated user with a valid BFF session SHALL be able to open `/dashboard` and view gateway phase metrics. This specification does not require `platform:admin` or any additional RBAC role beyond successful OIDC sign-in when OIDC is enabled.
+
 The application shell SHALL include a persistent sidebar navigation (`PageSidebar` / `Nav`) with links to both the Gateways list (`/`) and the Dashboard (`/dashboard`). The active link SHALL be highlighted based on the current `pathname`. All navigation labels SHALL be localized via `react-intl`.
 
 The BFF SHALL recognise `/dashboard` as a valid application route (returning `index.html` for direct navigation and browser refresh) alongside the existing `/`, `/login`, `/gateways/new`, and `/gateways/:gatewayId` routes.
@@ -212,7 +232,7 @@ The `route-contract.json` file SHALL declare `"dashboard": "dashboard"` so the B
 
 #### Scenario: Direct navigation to /dashboard
 
-- GIVEN a user navigates directly to `https://console.hypershell.localhost/dashboard`
+- GIVEN an authenticated user navigates directly to `https://console.hypershell.localhost/dashboard`
 - WHEN the BFF handles the `GET /dashboard` request
 - THEN it SHALL respond with `index.html` and HTTP `200`
 - AND the SPA SHALL render `GatewayMetricsDashboard`
@@ -245,3 +265,9 @@ This patch SHALL live in `deploy/kind/kustomization.yaml` alongside the existing
 - WHEN the BFF handles `GET /api/metrics/gateways`
 - THEN it SHALL forward the query to `http://prometheus-operated.hypershell-system.svc.cluster.local:9090`
 - AND the dashboard SHALL display live gateway phase counts
+
+---
+
+## Verification
+
+**Verification:** Unit-test BFF Prometheus response parsing and phase zero-filling. Integration-test `GET /api/metrics/gateways` against a mocked Prometheus HTTP server. Component-test `GatewayMetricsDashboard` loading, success, and error states with MSW. Confirm `deploy/base` and `deploy/kind/infrastructure` kustomize builds include the Prometheus stack and ServiceMonitor.

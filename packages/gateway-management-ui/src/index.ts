@@ -95,4 +95,8 @@ export {
   gatewayPhases,
   type GatewayPhaseCounts,
 } from "./metrics/gateway-metrics-data";
+export {
+  fetchRegisteredUserMetrics,
+  userMetricsQueryKey,
+} from "./metrics/user-metrics-data";
 export { GatewayMetricsDashboard } from "./metrics/gateway-metrics-dashboard";
