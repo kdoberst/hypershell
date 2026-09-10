@@ -230,17 +230,17 @@ A dedicated **Platform inventory** dashboard route (`/dashboard/inventory`) SHAL
 
 Platform inventory metrics SHALL load through the existing operational dashboard metrics query (`useGetMetricsData`) and SHALL inherit its refresh policy (`operationalDashboardRefreshMilliseconds`, currently 15 minutes) and manual refresh behavior (`web-console/operational-dashboard.spec.md` OP-DASH-09).
 
-A failed managed cluster or managed database List request SHALL fail only the `platform-inventory` metric source (`managed-clusters`, `managed-databases`). The adapter SHALL NOT synthesize zero, empty, or placeholder values for failed inventory metrics. When at least one other metric source succeeds, the dashboard SHALL render available metrics and show inventory widgets in the localized metric-unavailable state (`web-console/operational-dashboard.spec.md` OP-DASH-08, OP-DASH-19).
+A failed `GET /api/metrics/platform-inventory` request SHALL fail only the `platform-inventory` metric source (`managed-clusters`, `managed-databases`). The adapter SHALL NOT synthesize zero, empty, or placeholder values for failed inventory metrics. When at least one other metric source succeeds, the dashboard SHALL render available metrics and show inventory widgets in the localized metric-unavailable state (`web-console/operational-dashboard.spec.md` OP-DASH-08, OP-DASH-19).
 
 `getOperationalMetrics` SHALL throw only when every metric source fails or when the request is aborted.
 
-`AbortSignal` cancellation SHALL propagate to in-flight list requests.
+`AbortSignal` cancellation SHALL propagate to in-flight BFF requests.
 
-#### Scenario: Unauthorized inventory list omits inventory metrics
+#### Scenario: Unauthorized platform-inventory BFF call omits inventory metrics
 
-- GIVEN the signed-in user lacks dashboard-operator API authorization for managed clusters
+- GIVEN the signed-in user lacks dashboard-operator BFF authorization
 - AND at least one other metric source succeeds
-- WHEN the host adapter calls `GET /api/hypershell/v1/managed_clusters`
+- WHEN the host adapter calls `GET /api/metrics/platform-inventory`
 - THEN the `platform-inventory` source SHALL be treated as failed
 - AND inventory widgets SHALL render the localized metric-unavailable state
 - AND a warning `Alert` SHALL explain that some metrics could not be loaded
@@ -249,13 +249,13 @@ A failed managed cluster or managed database List request SHALL fail only the `p
 
 ### Requirement: PI-09 -- Documentation and Verification
 
-`packages/operational-dashboard-ui/DATA_SOURCES.md` SHALL document `managed-clusters` and `managed-databases` metric sources, pagination, aggregation rules, and the inventory summary widget.
+`packages/operational-dashboard-ui/DATA_SOURCES.md` SHALL document `managed-clusters` and `managed-databases` metric sources, the BFF `platform-inventory` route, aggregation rules, and the inventory summary widget.
 
 The web console SHALL include unit tests for the dashboard adapter that cover:
 
-- Full pagination aggregation
+- BFF `platform-inventory` response mapping into operational metrics
 - `unknown` bucketing for omitted `status`, `provider`, and `region`
-- `created_last_30_days` counting with a fixed clock or injected timestamps
+- `created_last_30_days` passthrough from Prometheus gauges
 - Provider and region bucket mapping into `inventoryProviders` and `inventoryRegions`
 - Metric ID and field mapping into `OperationalDashboardMetrics`
 
@@ -265,6 +265,6 @@ The operational dashboard package SHALL extend `mockOperationalDashboardMetrics`
 
 #### Scenario: CI exercises adapter mapping
 
-- GIVEN a managed cluster list fixture with two pages and mixed field presence
+- GIVEN a `platform-inventory` BFF fixture with mixed inventory buckets
 - WHEN dashboard adapter unit tests run
 - THEN they SHALL assert the stringified total, `inventoryStatus` buckets, `createdLast30Days`, `inventoryProviders`, and `inventoryRegions` mapping

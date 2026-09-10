@@ -13,16 +13,16 @@ import type {
 import type { SDKClient } from "@openshift-online/hypershell-sdk";
 
 import {
-  aggregateManagedClusterList,
-  aggregateManagedDatabaseList,
-  buildManagedClustersMetric,
-  buildManagedDatabasesMetric,
+  platformInventoryMetricsResponseToMetrics,
+  type PlatformInventoryMetricsResponse,
 } from "./platform-inventory-aggregation";
-import { userActivityStatsToMetric } from "./user-activity-stats";
+import {
+  userActivityMetricsResponseToMetric,
+  type UserActivityMetricsResponse,
+} from "./user-activity-stats";
 
 type DashboardApiFactory = (correlationId: string) => SDKClient;
 
-const gatewayListPageSize = 100;
 const gibibyteDivisor = 1024 ** 3;
 const secondsPerMinute = 60;
 
@@ -60,6 +60,10 @@ interface GatewayProvisionDurationResponse {
   observation_count: number;
   p50_seconds: number;
   p95_seconds: number;
+}
+
+interface GatewaySandboxesResponse {
+  active_sandboxes: number;
 }
 
 function bytesToRoundedGib(bytes: number): string {
@@ -223,6 +227,27 @@ function gatewayDisplayCountsToMetric(
   };
 }
 
+async function fetchGatewaySandboxesMetric(
+  signal?: AbortSignal,
+): Promise<OperationalMetric> {
+  const response = await fetch("/api/metrics/gateway-sandboxes", {
+    credentials: "same-origin",
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(
+      `Failed to fetch gateway sandbox metrics: ${String(response.status)}`,
+    );
+  }
+
+  const body = (await response.json()) as GatewaySandboxesResponse;
+
+  return {
+    id: "provisioned-sandboxes",
+    value: String(body.active_sandboxes),
+  };
+}
+
 function isAbortError(error: unknown): boolean {
   return (
     typeof error === "object" &&
@@ -246,57 +271,12 @@ async function fetchGatewayPrometheusMetric(
   return gatewayDisplayCountsToMetric(total, displayStatusCounts);
 }
 
-async function aggregateGatewaySandboxCount(
-  context: DashboardInvocationContext,
-  apiFactory: DashboardApiFactory,
-): Promise<number> {
-  const client = apiFactory(context.correlationId);
-  let page = 1;
-  let total = 0;
-  let activeSandboxCount = 0;
-
-  do {
-    const result = await client.gateways.list(
-      {
-        orderBy: "name asc",
-        page,
-        size: gatewayListPageSize,
-      },
-      { signal: context.signal },
-    );
-
-    if (
-      result.page !== page ||
-      result.total < 0 ||
-      result.items.length >
-        Math.max(
-          0,
-          Math.min(
-            gatewayListPageSize,
-            result.total - (page - 1) * gatewayListPageSize,
-          ),
-        )
-    ) {
-      throw new Error("Gateway list response was inconsistent");
-    }
-
-    for (const gateway of result.items) {
-      const sandboxCount = gateway.active_sandbox_count;
-      activeSandboxCount += typeof sandboxCount === "number" ? sandboxCount : 0;
-    }
-
-    total = result.total;
-    page += 1;
-  } while ((page - 1) * gatewayListPageSize < total);
-
-  return activeSandboxCount;
-}
-
 async function fetchGatewayPrometheusMetrics(
   context: DashboardInvocationContext,
 ): Promise<OperationalMetric[]> {
   const metrics: OperationalMetric[] = [
     await fetchGatewayPrometheusMetric(context.signal),
+    await fetchGatewaySandboxesMetric(context.signal),
   ];
 
   const provisionTimeMetric = await fetchGatewayProvisionDurationMetric(
@@ -309,49 +289,38 @@ async function fetchGatewayPrometheusMetrics(
   return metrics;
 }
 
-async function fetchGatewaySandboxMetrics(
-  context: DashboardInvocationContext,
-  apiFactory: DashboardApiFactory,
-): Promise<OperationalMetric[]> {
-  const activeSandboxCount = await aggregateGatewaySandboxCount(
-    context,
-    apiFactory,
-  );
-
-  return [
-    {
-      id: "provisioned-sandboxes",
-      value: String(activeSandboxCount),
-    },
-  ];
-}
-
 async function fetchRegisteredUsersMetric(
   context: DashboardInvocationContext,
-  apiFactory: DashboardApiFactory,
 ): Promise<OperationalMetric[]> {
-  const client = apiFactory(context.correlationId);
-  const stats = await client.users.activityStats({
+  const response = await fetch("/api/metrics/user-activity", {
+    credentials: "same-origin",
     signal: context.signal,
   });
+  if (!response.ok) {
+    throw new Error(
+      `Failed to fetch user activity metrics: ${String(response.status)}`,
+    );
+  }
 
-  return [userActivityStatsToMetric(stats)];
+  const body = (await response.json()) as UserActivityMetricsResponse;
+  return [userActivityMetricsResponseToMetric(body)];
 }
 
 async function fetchPlatformInventoryMetrics(
   context: DashboardInvocationContext,
-  apiFactory: DashboardApiFactory,
 ): Promise<OperationalMetric[]> {
-  const client = apiFactory(context.correlationId);
-  const [clusterAggregate, databaseAggregate] = await Promise.all([
-    aggregateManagedClusterList(client, context.signal),
-    aggregateManagedDatabaseList(client, context.signal),
-  ]);
+  const response = await fetch("/api/metrics/platform-inventory", {
+    credentials: "same-origin",
+    signal: context.signal,
+  });
+  if (!response.ok) {
+    throw new Error(
+      `Failed to fetch platform inventory metrics: ${String(response.status)}`,
+    );
+  }
 
-  return [
-    buildManagedClustersMetric(clusterAggregate),
-    buildManagedDatabasesMetric(databaseAggregate),
-  ];
+  const body = (await response.json()) as PlatformInventoryMetricsResponse;
+  return platformInventoryMetricsResponseToMetrics(body);
 }
 
 interface MetricSourceDefinition {
@@ -368,16 +337,12 @@ const metricSources: readonly MetricSourceDefinition[] = [
     fetch: async (context) => fetchGatewayPrometheusMetrics(context),
   },
   {
-    id: "gateway-list",
-    fetch: fetchGatewaySandboxMetrics,
-  },
-  {
     id: "registered-users",
-    fetch: fetchRegisteredUsersMetric,
+    fetch: async (context) => fetchRegisteredUsersMetric(context),
   },
   {
     id: "platform-inventory",
-    fetch: fetchPlatformInventoryMetrics,
+    fetch: async (context) => fetchPlatformInventoryMetrics(context),
   },
   {
     id: "cluster-memory",

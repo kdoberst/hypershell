@@ -1,7 +1,7 @@
 # Operational dashboard Prometheus migration
 
 The operational dashboard aggregates fleet-wide operator metrics. HyperShell API
-contracts will change significantly; aggregate widgets should prefer Prometheus
+contracts will change significantly; aggregate widgets prefer Prometheus
 where a collector already exists or can be added without coupling the UI to
 REST list pagination.
 
@@ -21,20 +21,20 @@ This document tracks migration status and follow-up work. See also
 
 ## Status overview
 
-| Widget / metric ID | Current source | Prometheus metric / route | Status |
-| ------------------ | -------------- | ------------------------- | ------ |
-| `provisioned-gateways` | BFF `GET /api/metrics/gateways` | `hypershell_gateways_total{phase}` | **Done** |
-| `gateway-status` | Same as `provisioned-gateways` | Same | **Done** |
-| `provision-time` | BFF `GET /api/metrics/gateway-provision-duration` | `gateway_provision_duration_seconds` | **Done** |
-| `memory` | BFF `GET /api/metrics/cluster-memory` | node-exporter memory gauges | **Done** |
-| `cpu` | BFF `GET /api/metrics/cluster-cpu` | node-exporter CPU rates | **Done** |
-| `pods` | BFF `GET /api/metrics/cluster-pods` | kube-state-metrics pod gauges | **Done** |
-| `nodes` | BFF `GET /api/metrics/cluster-nodes` | kube-state-metrics node gauges | **Done** |
-| `provisioned-sandboxes` | HyperShell API gateway list (paginated) | None | **Blocked** - needs collector |
-| `registered-users` | HyperShell API `users/stats` | None | **Blocked** - needs collector |
-| `managed-clusters` | HyperShell API managed cluster list | None | **Blocked** - needs collector |
-| `managed-databases` | HyperShell API managed database list | None | **Blocked** - needs collector |
-| Sparkline trends on cards | Not implemented | Time-range PromQL | **Not started** |
+| Widget / metric ID                 | Source                                            | Prometheus metric / route                    | Status          |
+| ---------------------------------- | ------------------------------------------------- | -------------------------------------------- | --------------- |
+| `provisioned-gateways`             | BFF `GET /api/metrics/gateways`                   | `hypershell_gateways_total{phase}`           | **Done**        |
+| `gateway-status`                   | Same as `provisioned-gateways`                    | Same                                         | **Done**        |
+| `provision-time`                   | BFF `GET /api/metrics/gateway-provision-duration` | `gateway_provision_duration_seconds`         | **Done**        |
+| `provisioned-sandboxes`            | BFF `GET /api/metrics/gateway-sandboxes`          | `hypershell_gateways_active_sandboxes_total` | **Done**        |
+| `registered-users`                 | BFF `GET /api/metrics/user-activity`              | `hypershell_users_*` gauges                  | **Done**        |
+| `managed-clusters`                 | BFF `GET /api/metrics/platform-inventory`         | `hypershell_managed_clusters_*`              | **Done**        |
+| `managed-databases`                | BFF `GET /api/metrics/platform-inventory`         | `hypershell_managed_databases_*`             | **Done**        |
+| `memory`                           | BFF `GET /api/metrics/cluster-memory`             | node-exporter memory gauges                  | **Done**        |
+| `cpu`                              | BFF `GET /api/metrics/cluster-cpu`                | node-exporter CPU rates                      | **Done**        |
+| `pods`                             | BFF `GET /api/metrics/cluster-pods`               | kube-state-metrics pod gauges                | **Done**        |
+| `nodes`                            | BFF `GET /api/metrics/cluster-nodes`              | kube-state-metrics node gauges               | **Done**        |
+| Sparkline trends on non-user cards | Not implemented                                   | Time-range PromQL                            | **Not started** |
 
 ## Completed: gateway counts via Prometheus
 
@@ -54,8 +54,28 @@ mapping may under-count degraded gateways when phase is still Running.
 
 **RBAC fix (API):** `hypershell-admins` now receives fleet-wide gateway list
 access via `HasFleetWideGatewayListAccess` for any remaining gateway list
-consumers (e.g. sandbox sum). Prometheus gateway counts are fleet-wide by
-definition (DB aggregate on scrape).
+consumers. Prometheus gateway counts are fleet-wide by definition (DB aggregate
+on scrape).
+
+## Completed: sandboxes, platform inventory, and user activity
+
+**Sandboxes:** `provisioned-sandboxes` loads from `GET /api/metrics/gateway-sandboxes`
+(`hypershell_gateways_active_sandboxes_total`). The API server collector sums
+`active_sandbox_count` across all gateways on each scrape
+(`components/api-server/plugins/gateways/metrics.go`).
+
+**Platform inventory:** `managed-clusters`, `managed-databases`, and derived
+donuts load from `GET /api/metrics/platform-inventory`. Collectors in
+`managedClusters/metrics.go` and `managedDatabases/metrics.go` expose fleet-wide
+totals and labeled inventory buckets on scrape.
+
+**Registered users:** `registered-users` loads from `GET /api/metrics/user-activity`.
+The API server collector reuses `GetActivityStats()` and emits
+`hypershell_users_registered_total`, rolling-window gauges, and daily series
+gauges (`hypershell_users_registration_daily`, `hypershell_users_active_daily`).
+
+The operational dashboard adapter no longer paginates REST list endpoints for
+aggregate widgets.
 
 ## Task list
 
@@ -64,40 +84,37 @@ definition (DB aggregate on scrape).
 - [x] Fix API RBAC: `hypershell-admins` bypasses gateway list visibility filter
 - [x] Fix BFF metrics URL: `/api/metrics/gateways` (not under `/api/hypershell/v1`)
 - [x] Add `gatewayPhaseCountsToDisplayStatusCounts` helper
-- [x] Split dashboard adapter: `gateway-metrics` source vs `gateway-list` (sandboxes only)
+- [x] Split dashboard adapter: `gateway-metrics` Prometheus source
 - [x] Update `dashboard-metric-sources.ts` metric ID mappings
 - [x] Unit tests: adapter, gateway-metrics fetch, phase mapping
 - [x] Update `DATA_SOURCES.md`
 
-### Phase 2 - Sandbox aggregate metric
+### Phase 2 - Sandbox aggregate metric (complete)
 
-- [ ] Define Prometheus metric for fleet-wide active sandbox count (e.g.
-      `hypershell_gateway_active_sandboxes_total` or sum across gateways)
-- [ ] Implement collector in API server or control plane (source of truth for
-      `active_sandbox_count`)
-- [ ] Add BFF route `GET /api/metrics/gateway-sandboxes` (or extend `/gateways`)
-- [ ] Remove gateway list pagination from operational dashboard entirely
-- [ ] Update tests and `DATA_SOURCES.md`
+- [x] Define `hypershell_gateways_active_sandboxes_total`
+- [x] Implement collector in API server (`SumActiveSandboxCount`)
+- [x] Add BFF route `GET /api/metrics/gateway-sandboxes`
+- [x] Remove gateway list pagination from operational dashboard
+- [x] Update tests and `DATA_SOURCES.md`
 
-### Phase 3 - Platform inventory metrics
+### Phase 3 - Platform inventory metrics (complete)
 
-- [ ] Add `hypershell_managed_clusters_total` (labels: inventory status, provider, region)
-- [ ] Add `hypershell_managed_databases_total` (labels: inventory status)
-- [ ] Add BFF routes or extend existing inventory metrics handlers
-- [ ] Migrate `managed-clusters`, `managed-databases`, and derived donuts /
-      `inventory-summary` off REST pagination
-- [x] Update `operational-dashboard.spec.md` relationship table and OP-DASH-06/23
+- [x] Add `hypershell_managed_clusters_total` and inventory gauges
+- [x] Add `hypershell_managed_databases_total` and inventory gauges
+- [x] Add BFF route `GET /api/metrics/platform-inventory`
+- [x] Migrate `managed-clusters`, `managed-databases`, and derived donuts off REST
+- [x] Update `operational-dashboard.spec.md`
 
-### Phase 4 - User statistics
+### Phase 4 - User statistics (complete)
 
-- [ ] Add Prometheus counters/gauges for registered users and login activity
-      (or export from API server metrics scrape)
-- [ ] Migrate `registered-users` widget and login sparkline
-- [ ] Confirm UTC-day login semantics match current `users/stats` contract
+- [x] Add Prometheus gauges for registered users and login activity
+- [x] Add BFF route `GET /api/metrics/user-activity`
+- [x] Migrate `registered-users` widget and login sparkline
+- [x] Preserve UTC-day login semantics from `users/stats`
 
 ### Phase 5 - Historical trends (sparklines)
 
-- [ ] Define which cards need time series vs point-in-time gauges
+- [ ] Define which non-user cards need time series vs point-in-time gauges
 - [ ] Add BFF routes with `start`/`end`/`step` PromQL range queries
 - [ ] Wire sparkline components to range data; handle empty/stale series
 
@@ -105,19 +122,24 @@ definition (DB aggregate on scrape).
 
 - [ ] Document scrape interval and staleness expectations on the dashboard
 - [ ] Alert when dashboard metric sources fail (partial source degradation UX)
-- [ ] E2E: assert `/api/metrics/gateways` returns expected shape in Kind with
-      seeded gateways
+- [ ] E2E: assert `/api/metrics/gateways` and `/api/metrics/platform-inventory`
+      return expected shapes in Kind with seeded data
 
 ## API server collector reference
 
-`hypershell_gateways_total` is populated on metrics scrape:
+| Metric                                                                | Source                                                        |
+| --------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `hypershell_gateways_total{phase}`                                    | `SELECT phase, count(*) FROM gateways GROUP BY phase`         |
+| `hypershell_gateways_active_sandboxes_total`                          | `SELECT COALESCE(SUM(active_sandbox_count), 0) FROM gateways` |
+| `hypershell_managed_clusters_total`                                   | `COUNT(*)` on managed clusters                                |
+| `hypershell_managed_clusters_created_last_30_days_total`              | Clusters with `created_at` in rolling 30-day window           |
+| `hypershell_managed_clusters_inventory_total{status,provider,region}` | Labeled inventory buckets                                     |
+| `hypershell_managed_databases_total`                                  | `COUNT(*)` on managed databases                               |
+| `hypershell_managed_databases_inventory_total{status}`                | Status buckets                                                |
+| `hypershell_users_*`                                                  | `GetActivityStats()` on scrape                                |
 
-```sql
-SELECT phase, count(*) FROM gateways GROUP BY phase
-```
-
-The metric is fleet-wide (not RBAC-filtered). Keep collector SQL aligned with
-dashboard display semantics when gateway lifecycle phases change.
+All fleet-wide metrics are not RBAC-filtered. Keep collector SQL aligned with
+dashboard display semantics when resource models change.
 
 ## Related files
 
