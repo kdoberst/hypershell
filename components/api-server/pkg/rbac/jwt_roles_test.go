@@ -1,6 +1,7 @@
 package rbac
 
 import (
+	"context"
 	"testing"
 
 	"github.com/golang-jwt/jwt/v4"
@@ -91,6 +92,32 @@ func TestHasHypershellAdminRole_FromGroupsClaim(t *testing.T) {
 	if !HasHypershellAdminRole(roles) {
 		t.Fatal("hypershell-admins in groups claim should grant dashboard-operator access")
 	}
+}
+
+func TestHasFleetWideGatewayListAccess(t *testing.T) {
+	t.Run("platform admin JWT grants fleet-wide gateway list", func(t *testing.T) {
+		ctx := context.WithValue(context.Background(), ContextUserIDKey, "user-1")
+		ctx = context.WithValue(ctx, ContextJWTRolesKey, []string{"platform:admin"})
+		if !HasFleetWideGatewayListAccess(ctx) {
+			t.Fatal("platform:admin should bypass gateway list visibility filtering")
+		}
+	})
+
+	t.Run("hypershell admin JWT grants fleet-wide gateway list", func(t *testing.T) {
+		ctx := context.WithValue(context.Background(), ContextUserIDKey, "user-1")
+		ctx = context.WithValue(ctx, ContextJWTRolesKey, []string{HypershellAdminRole})
+		if !HasFleetWideGatewayListAccess(ctx) {
+			t.Fatal("hypershell-admins should bypass gateway list visibility filtering")
+		}
+	})
+
+	t.Run("regular user does not get fleet-wide gateway list", func(t *testing.T) {
+		ctx := context.WithValue(context.Background(), ContextUserIDKey, "user-1")
+		ctx = context.WithValue(ctx, ContextJWTRolesKey, []string{"hypershell-users"})
+		if HasFleetWideGatewayListAccess(ctx) {
+			t.Fatal("hypershell-users should not bypass gateway list visibility filtering")
+		}
+	})
 }
 
 func stringSlicesEqual(a, b []string) bool {

@@ -26,7 +26,7 @@ The operational dashboard `system-summary` card already renders a provision-time
 - **Control-plane observability** (`platform/control-plane-observability.spec.md` CP-OBS-07) owns recording `gateway.provision.duration` as an OTLP histogram in seconds with explicit bucket boundaries from 1 second through 15 minutes.
 - **Operational dashboard** (`web-console/operational-dashboard.spec.md`) owns the `provision-time` system-summary rows, refresh policy (OP-DASH-09), independent metric sources (OP-DASH-19), and dashboard-operator access (OP-DASH-04).
 - **Cluster memory/CPU/pods/nodes** specs follow the same BFF Prometheus proxy pattern used here.
-- **Gateway list metrics** (`provisioned-gateways`, `provisioned-sandboxes`) remain REST-driven and are unrelated to provision duration.
+- **Gateway count metrics** (`provisioned-gateways`) are Prometheus-driven (`OP-DASH-23`). **Sandbox aggregation** (`provisioned-sandboxes`) remains REST-driven (`OP-DASH-06`). Neither is derived from provision duration.
 - **Gateway metrics dashboard** (`platform/gateway-metrics-dashboard.spec.md`) exposes Prometheus gateway phase counts, not provision duration.
 
 ### Scope note: fleet-wide vs RBAC-filtered
@@ -212,17 +212,20 @@ When `provisionDuration` is absent but `value` and `unit` are present, the UI MA
 
 Provision-time collection SHALL NOT depend on the paginated gateway list (`GET /api/hypershell/v1/gateways`).
 
-Gateway list pagination failure SHALL omit `provisioned-gateways` and `provisioned-sandboxes` only. It SHALL NOT omit `provision-time` when the BFF provision-duration route succeeds.
+Gateway list pagination failure SHALL omit `provisioned-sandboxes` only. It SHALL NOT omit `provision-time` or `provisioned-gateways` when the corresponding BFF Prometheus routes succeed.
 
-Conversely, provision-duration BFF failure SHALL omit only `provision-time`. It SHALL NOT affect gateway-list-derived metrics (OP-DASH-19).
+Conversely, provision-duration BFF failure SHALL omit only `provision-time`. It SHALL NOT affect `provisioned-gateways` when `GET /api/metrics/gateways` succeeds (OP-DASH-19).
+
+Prometheus gateway-count failure SHALL fail the entire `gateway-metrics` source and omit both `provisioned-gateways` and `provision-time`, even when provision-duration would have succeeded.
 
 #### Scenario: Gateway list down does not hide provision time
 
-- GIVEN the gateway list request fails
+- GIVEN the paginated gateway list request fails
 - AND `GET /api/metrics/gateway-provision-duration` succeeds
 - WHEN the operator opens `/dashboard`
 - THEN `provision-time` SHALL appear in the adapter response with mean, P50, and P95
-- AND gateway and sandbox widgets SHALL render the localized metric-unavailable state
+- AND the sandbox widget SHALL render the localized metric-unavailable state
+- AND `provisioned-gateways` SHALL still appear when `GET /api/metrics/gateways` succeeds
 
 ---
 

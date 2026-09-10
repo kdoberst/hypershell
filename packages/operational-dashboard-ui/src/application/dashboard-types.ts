@@ -58,6 +58,7 @@ export type DashboardMetricSourceId =
   | "cluster-nodes"
   | "cluster-pods"
   | "gateway-list"
+  | "gateway-metrics"
   | "platform-inventory"
   | "registered-users";
 
