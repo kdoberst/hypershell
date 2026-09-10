@@ -6,17 +6,15 @@ export type DashboardMetricSourceId =
   | "cluster-nodes"
   | "cluster-pods"
   | "gateway-list"
+  | "gateway-metrics"
   | "platform-inventory"
   | "registered-users";
 
 export const DASHBOARD_METRIC_SOURCE_METRIC_IDS: Readonly<
   Record<DashboardMetricSourceId, readonly string[]>
 > = {
-  "gateway-list": [
-    "provisioned-gateways",
-    "provisioned-sandboxes",
-    "provision-time",
-  ],
+  "gateway-metrics": ["provisioned-gateways", "provision-time"],
+  "gateway-list": ["provisioned-sandboxes"],
   "registered-users": ["registered-users"],
   "platform-inventory": ["managed-clusters", "managed-databases"],
   "cluster-memory": ["memory"],

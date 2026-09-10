@@ -136,7 +136,7 @@ The `/api/metrics/gateways` route SHALL be exempt from the general `/api/*` prox
 
 When OIDC is enabled, the route SHALL require **dashboard-operator authorization** matching `web-console/operational-dashboard.spec.md` OP-DASH-04 (`hypershell-admins` or `platform:admin`). Authenticated callers without a dashboard-admin role SHALL receive HTTP `403`. Unauthenticated callers SHALL receive HTTP `401` or the standard BFF re-authentication response. When OIDC is disabled, no session or role is required.
 
-Fleet-wide phase counts from Prometheus are intentionally **not** filtered by per-gateway RoleBindings; this route is restricted to dashboard administrators who are authorized to view platform-wide operational data. Per-user gateway visibility for the operational dashboard gateway-status widget remains on the RBAC-scoped HyperShell REST list API (`operational-dashboard.spec.md` OP-DASH-06).
+Fleet-wide phase counts from Prometheus are intentionally **not** filtered by per-gateway RoleBindings; this route is restricted to dashboard administrators who are authorized to view platform-wide operational data. The operational dashboard `provisioned-gateways` and `gateway-status` widgets consume this route directly (`web-console/operational-dashboard.spec.md` OP-DASH-23). Sandbox aggregation remains on the paginated HyperShell REST gateway list (`OP-DASH-06`).
 
 #### Scenario: Successful metrics fetch
 

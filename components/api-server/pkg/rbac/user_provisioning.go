@@ -96,18 +96,21 @@ func HasPlatformAdminRole(ctx context.Context, userID string) bool {
 	if userID == "" {
 		return false
 	}
-	v := ctx.Value(ContextJWTRolesKey)
-	if v == nil {
-		return false
-	}
-	jwtRoles, ok := v.([]string)
-	if !ok {
-		return false
-	}
-	for _, role := range jwtRoles {
+	for _, role := range GetJWTRolesFromContext(ctx) {
 		if role == "platform:admin" {
 			return true
 		}
 	}
 	return false
+}
+
+// HasFleetWideGatewayListAccess reports whether gateway collection List may
+// return the full platform inventory without per-user visibility filtering.
+// Dashboard operators (hypershell-admins, platform:admin) receive fleet-wide
+// counts on the operational dashboard.
+func HasFleetWideGatewayListAccess(ctx context.Context) bool {
+	if HasPlatformAdminRole(ctx, GetUserIDFromContext(ctx)) {
+		return true
+	}
+	return HasHypershellAdminRole(GetJWTRolesFromContext(ctx))
 }

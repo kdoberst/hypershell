@@ -23,8 +23,8 @@ The operational dashboard `memory` widget and `system-summary` row already exist
 
 - **Operational dashboard** (`web-console/operational-dashboard.spec.md`) owns the `memory` widget, `UtilizationChart` presentation (OP-DASH-13), refresh policy (OP-DASH-09), and dashboard-operator access (OP-DASH-04).
 - **Registered users** (`platform/registered-users.spec.md`) follows the same dashboard-adapter pattern but sources HyperShell REST APIs. Cluster memory sources **Prometheus** through a BFF proxy because there is no durable HyperShell `Memory` resource in the API server database.
-- **Gateway metrics dashboard** (`platform/gateway-metrics-dashboard.spec.md`) also uses a BFF Prometheus proxy (`GET /api/metrics/gateways`) for a different UI (`GatewayMetricsDashboard`). The operational dashboard does **not** reuse that route; it needs aggregate used/capacity bytes, not gateway phase counts.
-- **Gateway list metrics** on `/dashboard` (`provisioned-gateways`, etc.) remain REST-driven and are unrelated.
+- **Gateway metrics** (`platform/gateway-metrics-dashboard.spec.md`) expose fleet-wide phase counts via BFF `GET /api/metrics/gateways`. The operational dashboard reuses that route for `provisioned-gateways` (`OP-DASH-23`). Hub-cluster memory uses a separate BFF route for used/capacity bytes.
+- **Sandbox aggregation** on `/dashboard` (`provisioned-sandboxes`) remains REST-driven (`OP-DASH-06`) and is unrelated to hub-cluster memory.
 
 CPU, pod capacity, and node inventory are out of scope for this spec (see Non-Goals).
 

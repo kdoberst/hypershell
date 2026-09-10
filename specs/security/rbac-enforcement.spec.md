@@ -312,6 +312,25 @@ Future iterations may expand platform:admin permissions to include these resourc
 - AND there are 50 gateways in the platform owned by various users
 - WHEN user A calls `GET /api/hypershell/v1/gateways`
 - THEN the response includes all 50 gateways
+
+### Requirement: Dashboard Operator Fleet-Wide Gateway List
+
+Users with the `hypershell-admins` realm role SHALL receive the same fleet-wide gateway list visibility as `platform:admin` when calling `GET /api/hypershell/v1/gateways`. The API server SHALL bypass per-gateway visibility filtering for callers holding either role.
+
+This bypass applies to gateway **list** visibility only. It does NOT grant `platform:admin` delete permissions, gateway modification rights, or access to other platform resources. Dashboard operators use fleet-wide list access for operational aggregates (for example, sandbox counts on the operational dashboard per `web-console/operational-dashboard.spec.md` OP-DASH-06).
+
+#### Scenario: Dashboard operator views all gateways in list
+
+- GIVEN user A has `hypershell-admins` but no per-gateway RoleBindings
+- AND there are 50 gateways in the platform owned by various users
+- WHEN user A calls `GET /api/hypershell/v1/gateways`
+- THEN the response includes all 50 gateways
+
+#### Scenario: Regular user list remains scoped
+
+- GIVEN user A has only `hypershell-users` and `gateway:viewer` on gw-1
+- WHEN user A calls `GET /api/hypershell/v1/gateways`
+- THEN the response includes only gw-1
 - AND the response is paginated
 - AND includes metadata for total count and pagination
 

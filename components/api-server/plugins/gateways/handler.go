@@ -194,8 +194,7 @@ func (h gatewayHandler) List(w http.ResponseWriter, r *http.Request) {
 			listArgs := services.NewListArguments(r.URL.Query())
 
 			userID := rbac.GetUserIDFromContext(ctx)
-			hasPlatformAdmin := rbac.HasPlatformAdminRole(ctx, userID)
-			if userID != "" && h.visibilityFilter != nil && !hasPlatformAdmin {
+			if userID != "" && h.visibilityFilter != nil && !rbac.HasFleetWideGatewayListAccess(ctx) {
 				accessibleIDs, filterErr := h.visibilityFilter.AccessibleGatewayIDs(ctx, userID)
 				if filterErr != nil {
 					return nil, errors.GeneralError("failed to check gateway access: %s", filterErr)

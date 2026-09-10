@@ -59,6 +59,7 @@ export {
 } from "./gateways/gateway-create";
 export {
   aggregateGatewayDisplayStatusCounts,
+  gatewayPhaseCountsToDisplayStatusCounts,
   gatewayCanonicalPhaseStrings,
   gatewayCanonicalPhases,
   gatewayListQueryKey,

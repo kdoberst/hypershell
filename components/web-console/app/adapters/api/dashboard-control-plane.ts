@@ -1,5 +1,6 @@
 import {
-  aggregateGatewayDisplayStatusCounts,
+  fetchGatewayMetrics,
+  gatewayPhaseCountsToDisplayStatusCounts,
   type GatewayDisplayStatusCounts,
 } from "@openshift-online/hypershell-gateway-management-ui";
 import type {
@@ -222,12 +223,6 @@ function gatewayDisplayCountsToMetric(
   };
 }
 
-interface GatewayListAggregate {
-  activeSandboxCount: number;
-  displayStatusCounts: GatewayDisplayStatusCounts;
-  total: number;
-}
-
 function isAbortError(error: unknown): boolean {
   return (
     typeof error === "object" &&
@@ -237,15 +232,28 @@ function isAbortError(error: unknown): boolean {
   );
 }
 
-async function aggregateGatewayList(
+async function fetchGatewayPrometheusMetric(
+  signal?: AbortSignal,
+): Promise<OperationalMetric> {
+  const phaseCounts = await fetchGatewayMetrics(signal);
+  const displayStatusCounts =
+    gatewayPhaseCountsToDisplayStatusCounts(phaseCounts);
+  const total = Object.values(phaseCounts).reduce(
+    (sum, count) => sum + count,
+    0,
+  );
+
+  return gatewayDisplayCountsToMetric(total, displayStatusCounts);
+}
+
+async function aggregateGatewaySandboxCount(
   context: DashboardInvocationContext,
   apiFactory: DashboardApiFactory,
-): Promise<GatewayListAggregate> {
+): Promise<number> {
   const client = apiFactory(context.correlationId);
   let page = 1;
   let total = 0;
   let activeSandboxCount = 0;
-  const lifecycleRecords: { phase?: string; status?: string }[] = [];
 
   do {
     const result = await client.gateways.list(
@@ -275,37 +283,20 @@ async function aggregateGatewayList(
     for (const gateway of result.items) {
       const sandboxCount = gateway.active_sandbox_count;
       activeSandboxCount += typeof sandboxCount === "number" ? sandboxCount : 0;
-      lifecycleRecords.push({
-        phase: gateway.phase,
-        status: gateway.status,
-      });
     }
 
     total = result.total;
     page += 1;
   } while ((page - 1) * gatewayListPageSize < total);
 
-  return {
-    activeSandboxCount,
-    displayStatusCounts: aggregateGatewayDisplayStatusCounts(lifecycleRecords),
-    total,
-  };
+  return activeSandboxCount;
 }
 
-async function fetchGatewayListMetrics(
+async function fetchGatewayPrometheusMetrics(
   context: DashboardInvocationContext,
-  apiFactory: DashboardApiFactory,
 ): Promise<OperationalMetric[]> {
-  const aggregate = await aggregateGatewayList(context, apiFactory);
   const metrics: OperationalMetric[] = [
-    gatewayDisplayCountsToMetric(
-      aggregate.total,
-      aggregate.displayStatusCounts,
-    ),
-    {
-      id: "provisioned-sandboxes",
-      value: String(aggregate.activeSandboxCount),
-    },
+    await fetchGatewayPrometheusMetric(context.signal),
   ];
 
   const provisionTimeMetric = await fetchGatewayProvisionDurationMetric(
@@ -316,6 +307,23 @@ async function fetchGatewayListMetrics(
   }
 
   return metrics;
+}
+
+async function fetchGatewaySandboxMetrics(
+  context: DashboardInvocationContext,
+  apiFactory: DashboardApiFactory,
+): Promise<OperationalMetric[]> {
+  const activeSandboxCount = await aggregateGatewaySandboxCount(
+    context,
+    apiFactory,
+  );
+
+  return [
+    {
+      id: "provisioned-sandboxes",
+      value: String(activeSandboxCount),
+    },
+  ];
 }
 
 async function fetchRegisteredUsersMetric(
@@ -356,8 +364,12 @@ interface MetricSourceDefinition {
 
 const metricSources: readonly MetricSourceDefinition[] = [
   {
+    id: "gateway-metrics",
+    fetch: async (context) => fetchGatewayPrometheusMetrics(context),
+  },
+  {
     id: "gateway-list",
-    fetch: fetchGatewayListMetrics,
+    fetch: fetchGatewaySandboxMetrics,
   },
   {
     id: "registered-users",

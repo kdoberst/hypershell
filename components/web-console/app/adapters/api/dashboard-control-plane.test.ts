@@ -56,11 +56,23 @@ const mockGatewayProvisionDurationResponse = {
   p95_seconds: 726,
 };
 
+const defaultGatewayPhaseCounts = {
+  Running: 100,
+  Provisioning: 50,
+};
+
 function mockClusterMetricsResponses(
   capacityBytes: number,
   usedBytes: number,
+  gatewayPhaseCounts: Record<string, number> = defaultGatewayPhaseCounts,
 ): void {
   fetchMock.mockImplementation((url: string) => {
+    if (url === "/api/metrics/gateways") {
+      return Promise.resolve({
+        json: () => Promise.resolve({ counts: gatewayPhaseCounts }),
+        ok: true,
+      });
+    }
     if (url === "/api/metrics/cluster-memory") {
       return Promise.resolve({
         json: () =>
@@ -435,33 +447,31 @@ describe("createDashboardControlPlaneAdapter", () => {
       credentials: "same-origin",
       signal: undefined,
     });
+    expect(fetchMock).toHaveBeenCalledWith("/api/metrics/gateways", {
+      credentials: "same-origin",
+      signal: undefined,
+    });
     expect(usersActivityStatsApi).toHaveBeenCalledWith({
       signal: undefined,
     });
   });
 
-  it("maps gateway lifecycle fields into display-status buckets", async () => {
-    mockClusterMetricsResponses(1024 ** 3, 512 * 1024 ** 2);
+  it("maps Prometheus gateway phase counts into display-status buckets", async () => {
+    mockClusterMetricsResponses(1024 ** 3, 512 * 1024 ** 2, {
+      Running: 1,
+      Degraded: 1,
+      Failed: 1,
+    });
 
     usersActivityStatsApi.mockResolvedValueOnce(defaultUserActivityStats(0));
-
-    gatewayListApi.mockResolvedValueOnce(
-      gatewayList(
-        [
-          gateway({ phase: "Running", status: "Healthy" }),
-          gateway({ phase: "Degraded", status: "CrashLoopBackOff" }),
-          gateway({ phase: "Failed", status: "apply error" }),
-        ],
-        3,
-        1,
-      ),
-    );
+    gatewayListApi.mockResolvedValueOnce(gatewayList([], 0, 1));
 
     const metrics = await adapter.getOperationalMetrics(context);
     const gatewaysMetric = metrics.metrics.find(
       (metric) => metric.id === "provisioned-gateways",
     );
 
+    expect(gatewaysMetric?.value).toBe("3");
     expect(gatewaysMetric?.status).toEqual({
       degraded: 1,
       failed: 1,
@@ -527,6 +537,12 @@ describe("createDashboardControlPlaneAdapter", () => {
 
   it("omits provision time when the BFF provision duration route is unavailable", async () => {
     fetchMock.mockImplementation((url: string) => {
+      if (url === "/api/metrics/gateways") {
+        return Promise.resolve({
+          json: () => Promise.resolve({ counts: defaultGatewayPhaseCounts }),
+          ok: true,
+        });
+      }
       if (url === "/api/metrics/gateway-provision-duration") {
         return Promise.resolve({
           ok: false,
@@ -608,7 +624,7 @@ describe("createDashboardControlPlaneAdapter", () => {
     ).toBeDefined();
   });
 
-  it("omits gateway-derived metrics for inconsistent pagination responses", async () => {
+  it("omits sandbox metrics for inconsistent gateway list pagination", async () => {
     mockClusterMetricsResponses(1024 ** 3, 512 * 1024 ** 2);
 
     usersActivityStatsApi.mockResolvedValueOnce(defaultUserActivityStats(0));
@@ -618,8 +634,11 @@ describe("createDashboardControlPlaneAdapter", () => {
 
     expect(metrics.failedSources).toEqual(["gateway-list"]);
     expect(
-      metrics.metrics.find((metric) => metric.id === "provisioned-gateways"),
+      metrics.metrics.find((metric) => metric.id === "provisioned-sandboxes"),
     ).toBeUndefined();
+    expect(
+      metrics.metrics.find((metric) => metric.id === "provisioned-gateways"),
+    ).toBeDefined();
     expect(
       metrics.metrics.find((metric) => metric.id === "memory"),
     ).toBeDefined();
@@ -660,10 +679,20 @@ describe("createDashboardControlPlaneAdapter", () => {
       credentials: "same-origin",
       signal: controller.signal,
     });
+    expect(fetchMock).toHaveBeenCalledWith("/api/metrics/gateways", {
+      credentials: "same-origin",
+      signal: controller.signal,
+    });
   });
 
   it("omits memory metrics when cluster memory is unavailable", async () => {
     fetchMock.mockImplementation((url: string) => {
+      if (url === "/api/metrics/gateways") {
+        return Promise.resolve({
+          json: () => Promise.resolve({ counts: defaultGatewayPhaseCounts }),
+          ok: true,
+        });
+      }
       if (url === "/api/metrics/cluster-memory") {
         return Promise.resolve({
           ok: false,
@@ -725,6 +754,12 @@ describe("createDashboardControlPlaneAdapter", () => {
 
   it("omits CPU metrics when cluster CPU is unavailable", async () => {
     fetchMock.mockImplementation((url: string) => {
+      if (url === "/api/metrics/gateways") {
+        return Promise.resolve({
+          json: () => Promise.resolve({ counts: defaultGatewayPhaseCounts }),
+          ok: true,
+        });
+      }
       if (url === "/api/metrics/cluster-memory") {
         return Promise.resolve({
           json: () =>
@@ -786,6 +821,12 @@ describe("createDashboardControlPlaneAdapter", () => {
 
   it("omits pod metrics when cluster pods are unavailable", async () => {
     fetchMock.mockImplementation((url: string) => {
+      if (url === "/api/metrics/gateways") {
+        return Promise.resolve({
+          json: () => Promise.resolve({ counts: defaultGatewayPhaseCounts }),
+          ok: true,
+        });
+      }
       if (url === "/api/metrics/cluster-memory") {
         return Promise.resolve({
           json: () =>
@@ -849,6 +890,12 @@ describe("createDashboardControlPlaneAdapter", () => {
 
   it("omits node metrics when cluster nodes are unavailable", async () => {
     fetchMock.mockImplementation((url: string) => {
+      if (url === "/api/metrics/gateways") {
+        return Promise.resolve({
+          json: () => Promise.resolve({ counts: defaultGatewayPhaseCounts }),
+          ok: true,
+        });
+      }
       if (url === "/api/metrics/cluster-memory") {
         return Promise.resolve({
           json: () =>
@@ -884,6 +931,12 @@ describe("createDashboardControlPlaneAdapter", () => {
         return Promise.resolve({
           ok: false,
           status: 502,
+        });
+      }
+      if (url === "/api/metrics/gateway-provision-duration") {
+        return Promise.resolve({
+          json: () => Promise.resolve(mockGatewayProvisionDurationResponse),
+          ok: true,
         });
       }
       return Promise.reject(new Error(`unexpected fetch url: ${url}`));
