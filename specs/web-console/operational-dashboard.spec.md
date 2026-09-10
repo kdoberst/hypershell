@@ -1,15 +1,15 @@
 # Operational Dashboard
 
 **Status:** Active
-**Applies to:** `packages/operational-dashboard-ui`, `components/web-console` SPA and BFF, `packages/gateway-management-ui` (display-status aggregation)
+**Applies to:** `packages/operational-dashboard-ui`, `components/web-console` SPA and BFF, `packages/gateway-management-ui` (display-status aggregation), `components/sdk-typescript` (gateway list client)
 
 ## Purpose
 
 Provide a widgetized operational dashboard in the HyperShell web console where administrators can assess fleet health at a glance. The dashboard composes summary and detail widgets in a customizable grid layout. Live data is loaded through a narrow application port (`DashboardControlPlane`) implemented by the web-console host; widgets without a connected source remain on the page and render a localized unavailable state rather than being hidden.
 
-This specification covers the reusable `operational-dashboard-ui` package, the host adapter that loads operational metrics from BFF Prometheus proxy routes, admin-only access controls, SPA and BFF route surfaces, layout persistence, and the widget catalog. Platform inventory metrics (managed clusters and managed databases) are defined in `platform/platform-inventory.spec.md`. Prometheus gateway phase counts (`hypershell_gateways_total`, BFF `GET /api/metrics/gateways`) are defined in `platform/gateway-metrics-dashboard.spec.md` and consumed by this dashboard for `provisioned-gateways` and `gateway-status`. Gateway provision duration and provision outcomes are defined in `platform/gateway-provision-time.spec.md` and `platform/gateway-provision-outcomes.spec.md`. The embeddable `GatewayMetricsDashboard` component remains a separate surface.
+This specification covers the reusable `operational-dashboard-ui` package, the host adapter that loads operational metrics from BFF Prometheus proxy routes and HyperShell REST where noted below, admin-only access controls, SPA and BFF route surfaces, layout persistence, and the widget catalog. Platform inventory metrics (managed clusters and managed databases) are defined in `platform/platform-inventory.spec.md`. Prometheus gateway phase counts (`hypershell_gateways_total`, BFF `GET /api/metrics/gateways`) are defined in `platform/gateway-metrics-dashboard.spec.md` and consumed by this dashboard for `provisioned-gateways` and `gateway-status`. Gateway provision duration and provision outcomes are defined in `platform/gateway-provision-time.spec.md` and `platform/gateway-provision-outcomes.spec.md`. Gateway release adoption (`gateway-releases`, REST list aggregation) is defined in `platform/gateway-release-distribution.spec.md` (OP-DASH-25). The embeddable `GatewayMetricsDashboard` component remains a separate surface. Remaining REST-to-Prometheus migration work is tracked in `packages/operational-dashboard-ui/PROMETHEUS_MIGRATION.md`.
 
-**Data-source direction:** Aggregate operational dashboard widgets SHALL prefer Prometheus-backed BFF routes over direct HyperShell REST list pagination. The API server exposes fleet-wide gauges from database state on its `/metrics` scrape; the BFF queries Prometheus and returns JSON to the browser adapter. HyperShell REST List APIs remain authoritative for resource collection pages (for example, the gateway table) but are not the preferred source for dashboard totals.
+**Data-source direction:** Aggregate operational dashboard widgets SHALL prefer Prometheus-backed BFF routes over direct HyperShell REST list pagination. The API server exposes fleet-wide gauges from database state on its `/metrics` scrape; the BFF queries Prometheus and returns JSON to the browser adapter. HyperShell REST List APIs remain authoritative for resource collection pages (for example, the gateway table) and for metrics explicitly defined on REST list aggregation (for example, `gateway-releases`) but are not the preferred source for dashboard totals otherwise.
 
 ### Relationship to gateway metrics
 
@@ -160,6 +160,8 @@ The BFF route SHALL query Prometheus for `hypershell_gateways_active_sandboxes_t
 
 The adapter SHALL emit a `provisioned-sandboxes` metric whose `value` is the stringified `active_sandboxes` count from the BFF response. The value SHALL NOT be a non-finite number.
 
+The `provisioned-sandboxes` metric SHALL remain connected for the `usage-summary` sandboxes row (OP-DASH-13). The standalone `provisioned-sandboxes` grid widget is retired from the default layout and widget catalog (OP-DASH-11, OP-DASH-25).
+
 A non-success BFF response for gateway sandboxes SHALL fail the entire `gateway-metrics` source (including `provisioned-gateways`, `provision-time`, and `provision-reliability`). Access control is enforced at the BFF route (dashboard-operator roles per OP-DASH-04).
 
 #### Scenario: Prometheus sandbox count populates provisioned-sandboxes
@@ -271,6 +273,7 @@ Version 1 of the operational dashboard SHALL distinguish **connected** metrics (
 | `provision-reliability` | Yes | BFF `GET /api/metrics/gateway-provision-outcomes` (Prometheus control-plane counter); see `platform/gateway-provision-outcomes.spec.md` |
 | `managed-clusters` | Yes | BFF `GET /api/metrics/platform-inventory` (Prometheus); see `platform/platform-inventory.spec.md` |
 | `managed-databases` | Yes | BFF `GET /api/metrics/platform-inventory` (Prometheus); see `platform/platform-inventory.spec.md` |
+| `gateway-releases` | Yes | HyperShell API gateway and gateway release list aggregation (SDK); see `platform/gateway-release-distribution.spec.md` (OP-DASH-25) |
 
 Widgets for placeholder metrics SHALL remain in the default layout and in the add-widgets drawer. When a metric ID is missing from the adapter response - whether because the metric is not yet connected or because its data source failed (OP-DASH-19) - the widget body SHALL render a localized "Metric unavailable" empty state (title and recovery guidance) instead of failing the entire dashboard.
 
@@ -344,6 +347,7 @@ The host `DashboardControlPlane` adapter SHALL load operational metrics from ind
 | BFF `GET /api/metrics/cluster-pods` | `pods` |
 | BFF `GET /api/metrics/cluster-nodes` | `nodes` |
 | BFF `GET /api/metrics/platform-inventory` (`platform-inventory`) | `managed-clusters`, `managed-databases` |
+| HyperShell API gateway list + gateway release list (`gateway-release-distribution`) | `gateway-releases` |
 
 The adapter SHALL fetch these sources concurrently. When a source fails (network error, non-success HTTP status, inconsistent pagination, or other adapter validation error for that source), the adapter SHALL:
 
@@ -409,6 +413,22 @@ The dashboard page SHALL derive partial-failure warnings from the adapter result
 - AND the provision-reliability widget and system-summary success-rate row SHALL render the localized metric-unavailable state
 - AND the dashboard SHALL NOT enter the total load-error state
 
+#### Scenario: Gateway metrics failure does not hide release distribution
+
+- GIVEN gateway list and gateway release list aggregation succeed
+- AND the `gateway-metrics` Prometheus source fails
+- WHEN the operator opens `/dashboard`
+- THEN the Gateway releases widget SHALL display loaded release rows
+- AND gateway status and usage-summary gateway rows SHALL render the localized metric-unavailable state
+
+#### Scenario: Gateway list failure omits only release distribution
+
+- GIVEN every other metric source succeeds
+- AND gateway list aggregation fails
+- WHEN the operator opens `/dashboard`
+- THEN the Gateway releases widget SHALL render the localized metric-unavailable state
+- AND other connected widgets SHALL remain populated
+
 ---
 
 ### Requirement: OP-DASH-10 -- Widgetized Grid Layout
@@ -420,10 +440,10 @@ The default layout template (`defaultDashboardLayoutTemplate`) SHALL place these
 | Widget type | Layout item `i` | Default position (4-column) |
 | --- | --- | --- |
 | `section-title` | `section-title#platform-adoption` | Full width, row 0 (platform adoption header) |
-| `usage-summary` | `usage-summary#1` | Column 0, platform adoption first row; height `REGISTERED_USERS_WIDGET_HEIGHT` (see RU-06) |
-| `registered-users` | `registered-users#1` | Columns 1–2, platform adoption first row; height `REGISTERED_USERS_WIDGET_HEIGHT` (see RU-06) |
-| `provisioned-sandboxes` | `provisioned-sandboxes#1` | Column 3, platform adoption first row |
-| `gateway-status` | `gateway-status#1` | Column 3, platform adoption second row; height `ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT` |
+| `usage-summary` | `usage-summary#1` | Column 0, platform adoption; height `REGISTERED_USERS_WIDGET_HEIGHT` (see RU-06) |
+| `registered-users` | `registered-users#1` | Columns 1–2, platform adoption, spans two columns; height `REGISTERED_USERS_WIDGET_HEIGHT` (see RU-06) |
+| `gateway-status` | `gateway-status#1` | Column 3, platform adoption top row; height `ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT` |
+| `gateway-releases` | `gateway-releases#1` | Column 3, platform adoption second row (below gateway status); height `GATEWAY_RELEASES_WIDGET_HEIGHT` (see OP-DASH-25) |
 | `section-title` | `section-title#hub-cluster` | Full width, hub cluster header row |
 | `system-summary` | `system-summary#1` | Column 0, hub cluster (spans two rows; height `HUB_CLUSTER_SECTION_HEIGHT`) |
 | `memory` | `memory#1` | Column 1, hub cluster row 1 |
@@ -435,7 +455,7 @@ The default layout template (`defaultDashboardLayoutTemplate`) SHALL place these
 
 The hub cluster section SHALL use a two-row grid beside `system-summary`. Row 1 SHALL place `memory`, `cpu`, and `nodes` at `NODE_STATUS_WIDGET_HEIGHT`. Row 2 SHALL place `pods` at `POD_CAPACITY_WIDGET_HEIGHT`, `provision-time` at `PROVISION_TIME_WIDGET_HEIGHT`, and `provision-reliability` at `PROVISION_RELIABILITY_WIDGET_HEIGHT`.
 
-On `sm`, widgets SHALL stack in section order: platform adoption title, adoption metrics, hub cluster title, then hub cluster metrics (`system-summary`, `memory`, `cpu`, `nodes`, `pods`, `provision-time`, `provision-reliability`).
+On `sm`, widgets SHALL stack in section order: platform adoption title, adoption metrics (`usage-summary`, `gateway-status`, `gateway-releases`, `registered-users`), hub cluster title, then hub cluster metrics (`system-summary`, `memory`, `cpu`, `nodes`, `pods`, `provision-time`, `provision-reliability`).
 
 The page header SHALL place the localized last-refreshed timestamp, manual refresh control, reset-to-default link, and add-widgets button in the top-right column, stacked vertically with compact spacing. The grid SHALL NOT use a separate sticky toolbar between the page header and widgets. The last-refreshed timestamp SHALL be formatted from `lastSuccessfulRefresh`. The page description SHALL describe v1 scope and the 15-minute refresh interval without duplicating refresh instructions already shown in the timestamp area.
 
@@ -454,7 +474,7 @@ Users SHALL be able to add widgets from the drawer, drag to rearrange, and remov
 
 ### Requirement: OP-DASH-11 -- Layout Persistence
 
-The dashboard SHALL persist the sanitized layout template to `localStorage` under the key `hypershell.operational-dashboard.layout.v35`.
+The dashboard SHALL persist the sanitized layout template to `localStorage` under the key `hypershell.operational-dashboard.layout.v37`.
 
 Each default-layout change that would leave saved positions incompatible with the new template SHALL bump the layout persistence key so browsers load the updated default instead of a stale saved grid. Documented bumps:
 
@@ -465,8 +485,11 @@ Each default-layout change that would leave saved positions incompatible with th
 | `v31` | Taller `registered-users` widget for activity stats rows (RU-10) |
 | `v32` | `registered-users` spans two columns; `gateway-status` compact single column |
 | `v35` | Hub cluster two-row grid; `provision-reliability` widget; taller `system-summary` (OP-DASH-10, OP-DASH-24) |
+| `v37` | Retire `provisioned-sandboxes` grid widget; add `gateway-releases` below `gateway-status` in column 3 (OP-DASH-25) |
 
 On mount, a saved template SHALL be loaded when it parses as valid JSON and contains an array entry for every responsive variant (`xl`, `lg`, `md`, `sm`). Invalid or corrupt saved state SHALL fall back to the default template without surfacing an error to the user.
+
+Saved layouts SHALL be passed through `stripRemovedWidgetTypes` before render and persistence. Retired widget types (`provisioned-sandboxes`, legacy inventory number tiles, and other entries in `REMOVED_WIDGET_TYPES`) SHALL be removed from saved templates so stale tiles do not reappear after catalog changes.
 
 Duplicate layout item `i` values in a single variant SHALL be deduplicated on save (first occurrence wins). Duplicate metric `widgetType` entries (every type except `section-title`) SHALL also be deduplicated on save (first occurrence wins). Multiple `section-title` instances with distinct `i` values SHALL be preserved.
 
@@ -754,7 +777,7 @@ The inventory summary widget SHALL use the same `DescriptionList` summary presen
 
 The `managed-cluster-providers`, `managed-cluster-regions`, and `managed-database-status` widgets SHALL use the shared `StatusDonutChart` stack (OP-DASH-16) with labels from `inventoryProviders`, `inventoryRegions`, and `inventoryStatus` keys respectively.
 
-The default layout changes in this requirement are covered by the layout persistence key bumps documented in OP-DASH-11 (`v30` through `v35`).
+The default layout changes in this requirement are covered by the layout persistence key bumps documented in OP-DASH-11 (`v30` through `v37`).
 
 #### Scenario: Default layout includes inventory summary
 
@@ -788,3 +811,59 @@ A separate `/dashboard/inventory` route SHALL NOT be added in version 1.
 - WHEN the operator adds `managed-cluster-status` from the widget drawer
 - THEN the grid SHALL render a status donut for managed cluster inventory
 - AND the widget SHALL omit a trend sparkline
+
+---
+
+### Requirement: OP-DASH-25 -- Gateway Releases Widget
+
+The operational dashboard SHALL include a `gateway-releases` widget that presents fleet-wide gateway counts grouped by resolved `GatewayRelease` name. Aggregation rules, the `gateway-releases` metric contract, and dashboard-operator authorization are defined in `platform/gateway-release-distribution.spec.md`.
+
+The widget SHALL load from the independent `gateway-release-distribution` metric source (OP-DASH-19). A failure in gateway or gateway release list aggregation SHALL omit only `gateway-releases`; Prometheus gateway phase counts and sandbox totals SHALL NOT block release distribution when REST aggregation succeeds.
+
+**Presentation:**
+
+- Widget title SHALL be localized **Gateway releases** (`app.dashboard.widget.gatewayReleases`)
+- The add-widgets drawer SHALL register `gateway-releases` with the same localized title and a `CodeBranchIcon` catalog icon (matching other metric widgets that expose title only)
+- `GatewayReleasesChart` SHALL render a vertical `DashboardStatPanel` list (same presentation stack as the provision-time widget), not a donut chart
+- `GatewayReleasesCard` SHALL reuse the provision-time card body class for compact stat-panel spacing
+- Each row SHALL show a release label and gateway count
+- Rows SHALL include every release in `releaseDistribution` with count greater than zero, sorted by descending count via `sortInventoryDimensionEntries` (no top-N cap)
+- Release labels SHALL be localized through `inventoryDimensionLabel` (including the `unknown` bucket for gateways without `release_id`)
+- The stat panel SHALL expose a localized accessible name via `app.dashboard.gatewayReleases.summaryAriaLabel` (**Gateways by release**)
+- The widget SHALL NOT render a center fleet total or headline number (avoids confusion with gateway status and usage-summary gateway totals)
+- The widget SHALL NOT render a trend sparkline
+- When `releaseDistribution` is present but every bucket count is zero, the chart area SHALL render nothing while the widget shell remains
+
+**Default layout:**
+
+- The default layout template SHALL place `gateway-releases` in column 3 of the platform adoption section, directly below `gateway-status`
+- Widget height SHALL match `GATEWAY_STATUS_WIDGET_HEIGHT` via `GATEWAY_RELEASES_WIDGET_HEIGHT` (compact stat panel)
+
+**Retired sandboxes widget:**
+
+- The standalone `provisioned-sandboxes` grid widget SHALL be removed from `defaultDashboardLayoutTemplate` and from the add-widgets catalog
+- `provisioned-sandboxes` SHALL remain a connected metric for the `usage-summary` sandboxes row (OP-DASH-06, OP-DASH-13)
+- `stripRemovedWidgetTypes` SHALL remove saved `provisioned-sandboxes` tiles on load (OP-DASH-11)
+
+`localizeDashboardLayoutTemplate` SHALL resolve `gateway-releases#1` through `WIDGET_TITLE_MESSAGE_BY_TYPE`. Partial-failure warnings SHALL label the source through `app.dashboard.metricSource.gatewayReleaseDistribution` (**Gateway releases**).
+
+#### Scenario: Release list shows all releases by count
+
+- GIVEN `gateway-releases` has `releaseDistribution: { "OpenShell 2.0": 4, "OpenShell 2.1": 2, "unknown": 1 }`
+- WHEN the Gateway releases widget renders
+- THEN three stat-panel rows SHALL appear ordered `OpenShell 2.0` (4), `OpenShell 2.1` (2), then the localized unknown label (1)
+- AND the widget SHALL NOT render a donut or center total
+
+#### Scenario: Missing release distribution renders empty chart area
+
+- GIVEN the `gateway-releases` metric is absent from the adapter response
+- WHEN the Gateway releases widget renders
+- THEN the widget body SHALL show the localized metric-unavailable empty state (OP-DASH-08)
+
+#### Scenario: Default layout stacks gateway status above gateway releases
+
+- GIVEN the default layout template is active
+- WHEN the dashboard grid renders on a four-column breakpoint
+- THEN `gateway-status#1` SHALL occupy column 3 on the platform adoption top row
+- AND `gateway-releases#1` SHALL occupy column 3 on the row below gateway status
+- AND no `provisioned-sandboxes` widget SHALL appear on the grid
