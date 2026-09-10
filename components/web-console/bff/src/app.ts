@@ -21,6 +21,7 @@ import {
 } from "./config.js";
 import { queryGatewayPhaseCounts } from "./metrics-gateways.js";
 import { queryGatewaySandboxes } from "./metrics-gateway-sandboxes.js";
+import { queryGatewayTrends } from "./metrics-gateway-trends.js";
 import { queryClusterCpu } from "./metrics-cluster-cpu.js";
 import { queryClusterMemory } from "./metrics-cluster-memory.js";
 import { queryGatewayProvisionDuration } from "./metrics-gateway-provision-duration.js";
@@ -577,6 +578,23 @@ export async function buildApp(
         );
       } catch (error) {
         request.log.warn({ err: error }, "gateway sandbox metrics query failed");
+        reply.code(502);
+        return { error: "Metrics unavailable", statusCode: 502 };
+      }
+    },
+  );
+
+  app.get(
+    "/api/metrics/gateway-trends",
+    { preHandler: requireDashboardMetricsAccess },
+    async (request, reply) => {
+      try {
+        return await queryGatewayTrends(
+          config.prometheusUrl,
+          config.prometheusQueryTimeoutMs,
+        );
+      } catch (error) {
+        request.log.warn({ err: error }, "gateway trend metrics query failed");
         reply.code(502);
         return { error: "Metrics unavailable", statusCode: 502 };
       }

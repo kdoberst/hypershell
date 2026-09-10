@@ -40,6 +40,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import type { OperationalDashboardMetrics } from "../application/dashboard-types";
 import type { DashboardProbe } from "../application/dashboard-probes";
 import { noopDashboardProbePublisher } from "../application/dashboard-probes";
+import { formatFailedDashboardMetricSources } from "../dashboard/dashboard-metric-source-labels";
 import {
   defaultDashboardLayoutTemplate,
   DASHBOARD_COLUMN_COUNT,
@@ -511,8 +512,13 @@ export function OperationalDashboardPage({
   const dashboardMetrics = metrics ?? metricsQuery.data;
   const showTotalInitialLoadError =
     metrics === undefined && metricsQuery.isError && !metricsQuery.data;
+  const failedMetricSources = dashboardMetrics?.failedSources ?? [];
   const showPartialLoadWarning =
-    metrics === undefined && (dashboardMetrics?.failedSources?.length ?? 0) > 0;
+    metrics === undefined && failedMetricSources.length > 0;
+  const partialLoadFailedSourcesMessage =
+    failedMetricSources.length > 0
+      ? formatFailedDashboardMetricSources(intl, failedMetricSources)
+      : undefined;
   const showRefreshError =
     metrics === undefined &&
     metricsQuery.isError &&
@@ -769,6 +775,9 @@ export function OperationalDashboardPage({
           variant="warning"
         >
           <FormattedMessage {...messages.partialLoadWarningBody} />
+          {partialLoadFailedSourcesMessage ? (
+            <p>{partialLoadFailedSourcesMessage}</p>
+          ) : null}
         </Alert>
       ) : null}
       {showRefreshError ? (

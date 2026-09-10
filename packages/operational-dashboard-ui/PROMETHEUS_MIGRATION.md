@@ -21,20 +21,21 @@ This document tracks migration status and follow-up work. See also
 
 ## Status overview
 
-| Widget / metric ID                 | Source                                            | Prometheus metric / route                    | Status          |
-| ---------------------------------- | ------------------------------------------------- | -------------------------------------------- | --------------- |
-| `provisioned-gateways`             | BFF `GET /api/metrics/gateways`                   | `hypershell_gateways_total{phase}`           | **Done**        |
-| `gateway-status`                   | Same as `provisioned-gateways`                    | Same                                         | **Done**        |
-| `provision-time`                   | BFF `GET /api/metrics/gateway-provision-duration` | `gateway_provision_duration_seconds`         | **Done**        |
-| `provisioned-sandboxes`            | BFF `GET /api/metrics/gateway-sandboxes`          | `hypershell_gateways_active_sandboxes_total` | **Done**        |
-| `registered-users`                 | BFF `GET /api/metrics/user-activity`              | `hypershell_users_*` gauges                  | **Done**        |
-| `managed-clusters`                 | BFF `GET /api/metrics/platform-inventory`         | `hypershell_managed_clusters_*`              | **Done**        |
-| `managed-databases`                | BFF `GET /api/metrics/platform-inventory`         | `hypershell_managed_databases_*`             | **Done**        |
-| `memory`                           | BFF `GET /api/metrics/cluster-memory`             | node-exporter memory gauges                  | **Done**        |
-| `cpu`                              | BFF `GET /api/metrics/cluster-cpu`                | node-exporter CPU rates                      | **Done**        |
-| `pods`                             | BFF `GET /api/metrics/cluster-pods`               | kube-state-metrics pod gauges                | **Done**        |
-| `nodes`                            | BFF `GET /api/metrics/cluster-nodes`              | kube-state-metrics node gauges               | **Done**        |
-| Sparkline trends on non-user cards | Not implemented                                   | Time-range PromQL                            | **Not started** |
+| Widget / metric ID             | Source                                            | Prometheus metric / route                    | Status       |
+| ------------------------------ | ------------------------------------------------- | -------------------------------------------- | ------------ |
+| `provisioned-gateways`         | BFF `GET /api/metrics/gateways`                   | `hypershell_gateways_total{phase}`           | **Done**     |
+| `gateway-status`               | Same as `provisioned-gateways`                    | Same                                         | **Done**     |
+| `provision-time`               | BFF `GET /api/metrics/gateway-provision-duration` | `gateway_provision_duration_seconds`         | **Done**     |
+| `provisioned-sandboxes`        | BFF `GET /api/metrics/gateway-sandboxes`          | `hypershell_gateways_active_sandboxes_total` | **Done**     |
+| `registered-users`             | BFF `GET /api/metrics/user-activity`              | `hypershell_users_*` gauges                  | **Done**     |
+| `managed-clusters`             | BFF `GET /api/metrics/platform-inventory`         | `hypershell_managed_clusters_*`              | **Done**     |
+| `managed-databases`            | BFF `GET /api/metrics/platform-inventory`         | `hypershell_managed_databases_*`             | **Done**     |
+| `memory`                       | BFF `GET /api/metrics/cluster-memory`             | node-exporter memory gauges                  | **Done**     |
+| `cpu`                          | BFF `GET /api/metrics/cluster-cpu`                | node-exporter CPU rates                      | **Done**     |
+| `pods`                         | BFF `GET /api/metrics/cluster-pods`               | kube-state-metrics pod gauges                | **Done**     |
+| `nodes`                        | BFF `GET /api/metrics/cluster-nodes`              | kube-state-metrics node gauges               | **Done**     |
+| Gateway/sandbox sparklines     | BFF `GET /api/metrics/gateway-trends`             | 30-day `query_range` on gateway totals       | **Done**     |
+| Cluster utilization sparklines | Not implemented                                   | Time-range PromQL                            | **Deferred** |
 
 ## Completed: gateway counts via Prometheus
 
@@ -112,18 +113,36 @@ aggregate widgets.
 - [x] Migrate `registered-users` widget and login sparkline
 - [x] Preserve UTC-day login semantics from `users/stats`
 
-### Phase 5 - Historical trends (sparklines)
+### Phase 5 - Historical trends (sparklines) (complete for gateway widgets)
 
-- [ ] Define which non-user cards need time series vs point-in-time gauges
-- [ ] Add BFF routes with `start`/`end`/`step` PromQL range queries
-- [ ] Wire sparkline components to range data; handle empty/stale series
+- [x] Gateway and sandbox cards use 30-day daily `query_range` trends; cluster
+      utilization cards remain point-in-time only
+- [x] Add BFF route `GET /api/metrics/gateway-trends`
+- [x] Wire `provisioned-gateways` and `provisioned-sandboxes` sparklines; omit
+      trends when the route fails or returns fewer than two points
 
-### Phase 6 - Observability and ops
+Registered-user daily histograms continue to load from `GET /api/metrics/user-activity`.
 
-- [ ] Document scrape interval and staleness expectations on the dashboard
-- [ ] Alert when dashboard metric sources fail (partial source degradation UX)
-- [ ] E2E: assert `/api/metrics/gateways` and `/api/metrics/platform-inventory`
-      return expected shapes in Kind with seeded data
+### Phase 6 - Observability and ops (complete)
+
+- [x] Document scrape interval and staleness expectations (see below)
+- [x] Partial source degradation warning lists failed metric source labels
+- [x] BFF route tests for `/api/metrics/gateways` and `/api/metrics/platform-inventory`
+- [x] Kind e2e verifies API server `/metrics` exports dashboard collector series
+
+## Staleness and refresh expectations
+
+| Layer                                   | Interval | Notes                                                          |
+| --------------------------------------- | -------- | -------------------------------------------------------------- |
+| API server Prometheus scrape            | 30s      | `deploy/base/prometheus/servicemonitor.yaml`                   |
+| Hub cluster exporters (node/kube-state) | 30s      | Same Prometheus Operator scrape config                         |
+| Dashboard browser refresh               | 15 min   | `operationalDashboardRefreshMilliseconds` (`900_000` ms)       |
+| Gateway trend lookback                  | 30 days  | Daily `query_range` step via `GET /api/metrics/gateway-trends` |
+
+Point-in-time widgets may lag the database by up to one scrape interval plus
+the dashboard refresh interval. Failed metric sources surface a warning alert
+with human-readable source names; successful sources still render and stale
+values from the prior refresh are preserved per OP-DASH-19.
 
 ## API server collector reference
 

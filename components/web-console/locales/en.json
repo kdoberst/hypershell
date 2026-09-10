@@ -151,6 +151,38 @@
     "defaultMessage": "Some dashboard metrics could not be loaded. Available data is shown below; missing areas may be incomplete.",
     "description": "Recovery guidance when one or more operational dashboard metric sources fail."
   },
+  "app.dashboard.partialLoadWarning.failedSources": {
+    "defaultMessage": "Unavailable sources: {sources}",
+    "description": "Lists the operational dashboard metric sources that failed on the latest refresh."
+  },
+  "app.dashboard.metricSource.clusterCpu": {
+    "defaultMessage": "Cluster CPU",
+    "description": "Human-readable label for the cluster CPU operational dashboard metric source."
+  },
+  "app.dashboard.metricSource.clusterMemory": {
+    "defaultMessage": "Cluster memory",
+    "description": "Human-readable label for the cluster memory operational dashboard metric source."
+  },
+  "app.dashboard.metricSource.clusterNodes": {
+    "defaultMessage": "Cluster nodes",
+    "description": "Human-readable label for the cluster nodes operational dashboard metric source."
+  },
+  "app.dashboard.metricSource.clusterPods": {
+    "defaultMessage": "Cluster pods",
+    "description": "Human-readable label for the cluster pods operational dashboard metric source."
+  },
+  "app.dashboard.metricSource.gatewayMetrics": {
+    "defaultMessage": "Gateway metrics",
+    "description": "Human-readable label for the gateway Prometheus operational dashboard metric source."
+  },
+  "app.dashboard.metricSource.platformInventory": {
+    "defaultMessage": "Platform inventory",
+    "description": "Human-readable label for the platform inventory operational dashboard metric source."
+  },
+  "app.dashboard.metricSource.registeredUsers": {
+    "defaultMessage": "Registered users",
+    "description": "Human-readable label for the registered users operational dashboard metric source."
+  },
   "app.dashboard.partialLoadWarning.refreshAction": {
     "defaultMessage": "Refresh all data now",
     "description": "Action link on the partial-load warning that retries every dashboard metric source."

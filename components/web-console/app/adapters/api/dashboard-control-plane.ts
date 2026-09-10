@@ -17,6 +17,10 @@ import {
   type PlatformInventoryMetricsResponse,
 } from "./platform-inventory-aggregation";
 import {
+  dailyPointsToMetricTrend,
+  type DailyMetricPoint,
+} from "./prometheus-metric-trend";
+import {
   userActivityMetricsResponseToMetric,
   type UserActivityMetricsResponse,
 } from "./user-activity-stats";
@@ -64,6 +68,11 @@ interface GatewayProvisionDurationResponse {
 
 interface GatewaySandboxesResponse {
   active_sandboxes: number;
+}
+
+interface GatewayTrendsResponse {
+  active_sandboxes: DailyMetricPoint[];
+  gateway_total: DailyMetricPoint[];
 }
 
 function bytesToRoundedGib(bytes: number): string {
@@ -271,13 +280,56 @@ async function fetchGatewayPrometheusMetric(
   return gatewayDisplayCountsToMetric(total, displayStatusCounts);
 }
 
+async function fetchGatewayTrends(
+  signal?: AbortSignal,
+): Promise<GatewayTrendsResponse | undefined> {
+  try {
+    const response = await fetch("/api/metrics/gateway-trends", {
+      credentials: "same-origin",
+      signal,
+    });
+    if (!response.ok) {
+      return undefined;
+    }
+
+    return (await response.json()) as GatewayTrendsResponse;
+  } catch {
+    return undefined;
+  }
+}
+
+function applyGatewayTrends(
+  metrics: OperationalMetric[],
+  trends: GatewayTrendsResponse | undefined,
+): OperationalMetric[] {
+  if (trends === undefined) {
+    return metrics;
+  }
+
+  const gatewayTrend = dailyPointsToMetricTrend(trends.gateway_total);
+  const sandboxTrend = dailyPointsToMetricTrend(trends.active_sandboxes);
+
+  return metrics.map((metric) => {
+    if (metric.id === "provisioned-gateways" && gatewayTrend !== undefined) {
+      return { ...metric, trend: gatewayTrend };
+    }
+    if (metric.id === "provisioned-sandboxes" && sandboxTrend !== undefined) {
+      return { ...metric, trend: sandboxTrend };
+    }
+    return metric;
+  });
+}
+
 async function fetchGatewayPrometheusMetrics(
   context: DashboardInvocationContext,
 ): Promise<OperationalMetric[]> {
-  const metrics: OperationalMetric[] = [
-    await fetchGatewayPrometheusMetric(context.signal),
-    await fetchGatewaySandboxesMetric(context.signal),
-  ];
+  const [gatewayMetric, sandboxMetric, trends] = await Promise.all([
+    fetchGatewayPrometheusMetric(context.signal),
+    fetchGatewaySandboxesMetric(context.signal),
+    fetchGatewayTrends(context.signal),
+  ]);
+
+  const metrics: OperationalMetric[] = [gatewayMetric, sandboxMetric];
 
   const provisionTimeMetric = await fetchGatewayProvisionDurationMetric(
     context.signal,
@@ -286,7 +338,7 @@ async function fetchGatewayPrometheusMetrics(
     metrics.push(provisionTimeMetric);
   }
 
-  return metrics;
+  return applyGatewayTrends(metrics, trends);
 }
 
 async function fetchRegisteredUsersMetric(

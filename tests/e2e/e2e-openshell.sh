@@ -483,6 +483,7 @@ print('OK\t%s\t%s\t%s' % (d.get('id', ''), d.get('namespace', ''), d.get('databa
 
   if [[ "$GW_PHASE" == "Running" ]]; then
     pass "Gateway provisioned and running"
+    e2e_verify_api_server_prometheus_metrics
   else
     fail_test "Gateway not running after ${E2E_PROVISION_TIMEOUT}s (phase=${GW_PHASE:-unknown})"
     dim "    last gateway state:"
