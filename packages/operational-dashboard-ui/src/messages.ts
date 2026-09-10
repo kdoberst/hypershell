@@ -200,6 +200,48 @@ export const messages = defineMessages({
     description:
       "Fallback when a dashboard metric value is non-finite or cannot be shown as a number.",
   },
+  metricSourceClusterCpu: {
+    id: "app.dashboard.metricSource.clusterCpu",
+    defaultMessage: "Cluster CPU",
+    description:
+      "Human-readable label for the cluster CPU operational dashboard metric source.",
+  },
+  metricSourceClusterMemory: {
+    id: "app.dashboard.metricSource.clusterMemory",
+    defaultMessage: "Cluster memory",
+    description:
+      "Human-readable label for the cluster memory operational dashboard metric source.",
+  },
+  metricSourceClusterNodes: {
+    id: "app.dashboard.metricSource.clusterNodes",
+    defaultMessage: "Cluster nodes",
+    description:
+      "Human-readable label for the cluster nodes operational dashboard metric source.",
+  },
+  metricSourceClusterPods: {
+    id: "app.dashboard.metricSource.clusterPods",
+    defaultMessage: "Cluster pods",
+    description:
+      "Human-readable label for the cluster pods operational dashboard metric source.",
+  },
+  metricSourceGatewayMetrics: {
+    id: "app.dashboard.metricSource.gatewayMetrics",
+    defaultMessage: "Gateway metrics",
+    description:
+      "Human-readable label for the gateway Prometheus operational dashboard metric source.",
+  },
+  metricSourcePlatformInventory: {
+    id: "app.dashboard.metricSource.platformInventory",
+    defaultMessage: "Platform inventory",
+    description:
+      "Human-readable label for the platform inventory operational dashboard metric source.",
+  },
+  metricSourceRegisteredUsers: {
+    id: "app.dashboard.metricSource.registeredUsers",
+    defaultMessage: "Registered users",
+    description:
+      "Human-readable label for the registered users operational dashboard metric source.",
+  },
   metricUnavailableBody: {
     id: "app.dashboard.metricUnavailable.body",
     defaultMessage: "This information is not currently available.",
@@ -248,6 +290,12 @@ export const messages = defineMessages({
       "Some dashboard metrics could not be loaded. Available data is shown below; missing areas may be incomplete.",
     description:
       "Recovery guidance when one or more operational dashboard metric sources fail.",
+  },
+  partialLoadWarningFailedSources: {
+    id: "app.dashboard.partialLoadWarning.failedSources",
+    defaultMessage: "Unavailable sources: {sources}",
+    description:
+      "Lists the operational dashboard metric sources that failed on the latest refresh.",
   },
   partialLoadWarningRefreshAction: {
     id: "app.dashboard.partialLoadWarning.refreshAction",

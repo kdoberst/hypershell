@@ -843,6 +843,7 @@ describe("web-console BFF with OIDC enabled", () => {
     for (const route of [
       "/api/metrics/gateways",
       "/api/metrics/gateway-sandboxes",
+      "/api/metrics/gateway-trends",
       "/api/metrics/platform-inventory",
       "/api/metrics/user-activity",
       "/api/metrics/cluster-memory",

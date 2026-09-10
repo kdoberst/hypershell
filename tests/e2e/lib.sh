@@ -413,6 +413,34 @@ e2e_wait_gateway_running() {
 
 # Parse a gateway create/get JSON. Sets _CREATE_KIND (OK|ERROR|PARSE), _CREATE_ID,
 # _CREATE_NAMESPACE, _CREATE_DATABASE_ID (or error code/reason in the ERROR case).
+# Verify API server Prometheus collectors export dashboard aggregate series.
+# Requires kubectl access to hypershell-system.
+e2e_verify_api_server_prometheus_metrics() {
+  local namespace="${1:-${E2E_HS_NAMESPACE:-hypershell-system}}"
+  local metrics
+
+  metrics=$(kubectl exec -n "${namespace}" deploy/hypershell-api-server -c api-server -- \
+    wget -qO- http://127.0.0.1:4433/metrics 2>/dev/null || true)
+
+  if echo "${metrics}" | grep -q 'hypershell_gateways_total{phase="Running"}'; then
+    pass "API server exports hypershell_gateways_total"
+  else
+    fail_test "hypershell_gateways_total missing from API server /metrics"
+  fi
+
+  if echo "${metrics}" | grep -q 'hypershell_managed_clusters_total'; then
+    pass "API server exports hypershell_managed_clusters_total"
+  else
+    fail_test "hypershell_managed_clusters_total missing from API server /metrics"
+  fi
+
+  if echo "${metrics}" | grep -q 'hypershell_gateways_active_sandboxes_total'; then
+    pass "API server exports hypershell_gateways_active_sandboxes_total"
+  else
+    fail_test "hypershell_gateways_active_sandboxes_total missing from API server /metrics"
+  fi
+}
+
 e2e_parse_gateway_response() {
   local json="${1:-}"
   _CREATE_KIND=""

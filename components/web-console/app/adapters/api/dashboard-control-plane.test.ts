@@ -53,9 +53,27 @@ function defaultPlatformInventory(): PlatformInventoryMetricsResponse {
 
 interface DashboardMetricsMockOptions {
   activeSandboxes?: number;
+  gatewayTrends?: {
+    active_sandboxes: { date: string; value: number }[];
+    gateway_total: { date: string; value: number }[];
+  };
+  omitGatewayTrends?: boolean;
   omitProvisionDuration?: boolean;
   platformInventory?: PlatformInventoryMetricsResponse;
   userActivity?: ReturnType<typeof defaultUserActivityStats>;
+}
+
+function defaultGatewayTrends() {
+  return {
+    active_sandboxes: [
+      { date: "2026-08-01", value: 5 },
+      { date: "2026-08-02", value: 7 },
+    ],
+    gateway_total: [
+      { date: "2026-08-01", value: 140 },
+      { date: "2026-08-02", value: 150 },
+    ],
+  };
 }
 
 function mockClusterMetricsResponses(
@@ -80,6 +98,19 @@ function mockClusterMetricsResponses(
     if (url === "/api/metrics/gateway-sandboxes") {
       return Promise.resolve({
         json: () => Promise.resolve({ active_sandboxes: activeSandboxes }),
+        ok: true,
+      });
+    }
+    if (url === "/api/metrics/gateway-trends") {
+      if (options.omitGatewayTrends) {
+        return Promise.resolve({
+          ok: false,
+          status: 502,
+        });
+      }
+      return Promise.resolve({
+        json: () =>
+          Promise.resolve(options.gatewayTrends ?? defaultGatewayTrends()),
         ok: true,
       });
     }
@@ -162,6 +193,19 @@ function resolveStandardPrometheusSupportRoutes(
   if (url === "/api/metrics/gateway-sandboxes") {
     return Promise.resolve({
       json: () => Promise.resolve({ active_sandboxes: activeSandboxes }),
+      ok: true,
+    });
+  }
+  if (url === "/api/metrics/gateway-trends") {
+    if (options.omitGatewayTrends) {
+      return Promise.resolve({
+        ok: false,
+        status: 502,
+      });
+    }
+    return Promise.resolve({
+      json: () =>
+        Promise.resolve(options.gatewayTrends ?? defaultGatewayTrends()),
       ok: true,
     });
   }
@@ -267,7 +311,19 @@ describe("createDashboardControlPlaneAdapter", () => {
       healthy: 100,
       provisioning: 50,
     });
+    expect(gatewaysMetric?.trend).toEqual({
+      points: [
+        { label: "2026-08-01", value: 140 },
+        { label: "2026-08-02", value: 150 },
+      ],
+    });
     expect(sandboxesMetric?.value).toBe("200");
+    expect(sandboxesMetric?.trend).toEqual({
+      points: [
+        { label: "2026-08-01", value: 5 },
+        { label: "2026-08-02", value: 7 },
+      ],
+    });
     expect(registeredUsersMetric).toEqual({
       activeLast7Days: "18",
       activeLast30Days: "95",
@@ -355,10 +411,31 @@ describe("createDashboardControlPlaneAdapter", () => {
       credentials: "same-origin",
       signal: undefined,
     });
+    expect(fetchMock).toHaveBeenCalledWith("/api/metrics/gateway-trends", {
+      credentials: "same-origin",
+      signal: undefined,
+    });
     expect(fetchMock).toHaveBeenCalledWith("/api/metrics/user-activity", {
       credentials: "same-origin",
       signal: undefined,
     });
+  });
+
+  it("omits gateway trend sparklines when the gateway-trends route fails", async () => {
+    mockClusterMetricsResponses(1024 ** 3, 512 * 1024 ** 2, defaultGatewayPhaseCounts, {
+      omitGatewayTrends: true,
+    });
+
+    const metrics = await adapter.getOperationalMetrics(context);
+    const gatewaysMetric = metrics.metrics.find(
+      (metric) => metric.id === "provisioned-gateways",
+    );
+    const sandboxesMetric = metrics.metrics.find(
+      (metric) => metric.id === "provisioned-sandboxes",
+    );
+
+    expect(gatewaysMetric?.trend).toBeUndefined();
+    expect(sandboxesMetric?.trend).toBeUndefined();
   });
 
   it("maps Prometheus gateway phase counts into display-status buckets", async () => {
