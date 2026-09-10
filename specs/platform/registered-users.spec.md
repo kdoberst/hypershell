@@ -74,8 +74,9 @@ The schema SHALL NOT expose internal RBAC bindings, Keycloak subject identifiers
 
 User inventory endpoints SHALL require **dashboard-operator authorization**, matching the operational dashboard audience (`web-console/operational-dashboard.spec.md` OP-DASH-04):
 
-- Caller holds an effective `platform:admin` RoleBinding (including JWT-synced realm role), **or**
-- Caller presents a JWT whose `realm_access.roles` includes `hypershell-admins`
+- Caller holds an effective `platform:admin` RoleBinding (including JWT-synced `platform:admin` realm role)
+
+The legacy Keycloak group `hypershell-admins` SHALL NOT grant user inventory access on its own.
 
 All other callers SHALL be denied:
 
@@ -97,6 +98,12 @@ The RBAC middleware SHALL treat resource `users` explicitly; user inventory SHAL
 - GIVEN a caller with effective `platform:admin`
 - WHEN the caller sends `GET /api/hypershell/v1/users`
 - THEN the API SHALL respond with HTTP `200`
+
+#### Scenario: Hypershell admin without platform admin cannot list users
+
+- GIVEN a caller presents a JWT with `hypershell-admins` and no `platform:admin` binding
+- WHEN the caller sends `GET /api/hypershell/v1/users`
+- THEN the API SHALL respond with HTTP `403`
 
 #### Scenario: Unauthorized singleton lookup is opaque
 
@@ -127,9 +134,9 @@ The List response SHALL include accurate `page`, `size`, `total`, and `items` fi
 
 The operational dashboard host adapter SHALL populate an `OperationalMetric` with `id: "registered-users"` and `value` set to the decimal string of the registered user total.
 
-The adapter SHALL obtain the total from BFF `GET /api/metrics/registered-users`, which queries Prometheus for `hypershell_users_registered_total` emitted by the API server users metrics collector on each scrape. The adapter SHALL NOT paginate the users List API when only the count is required.
+The adapter SHALL obtain registered-user totals and adoption fields from BFF `GET /api/metrics/registered-users` (RU-09, RU-10). The adapter SHALL NOT paginate the users List API when only aggregate counts are required.
 
-The metric SHALL NOT include `trend`, `status`, `unit`, or `total` fields in version 1.
+The `registered-users` metric SHALL include at minimum `value` (total registered). Adoption fields (`createdLast7Days`, `createdLast30Days`, `uniqueLoginsLast7Days`, `uniqueLoginsLast30Days`, and `trend` for daily unique logins) SHALL be populated when the BFF returns them (RU-10).
 
 The operational dashboard package SHALL rename the widget and summary labels from **Active users** to **Registered users**. The widget type key SHALL change from `active-users` to `registered-users` in the layout template, widget mapping, usage summary, fixtures, and `DATA_SOURCES.md`.
 
@@ -156,7 +163,7 @@ The operational dashboard package SHALL rename the widget and summary labels fro
 
 The API server SHALL register a Prometheus collector that emits `hypershell_users_registered_total`, querying `CountRegistered` from the users DAO on each scrape. When the database query fails, the collector SHALL emit `prometheus.NewInvalidMetric`.
 
-The web-console BFF SHALL expose `GET /api/metrics/registered-users` as a same-origin proxy route that queries Prometheus and returns `{ "total_registered": N }`. Dashboard-operator authorization SHALL match `web-console/operational-dashboard.spec.md` OP-DASH-04. When Prometheus is unreachable, the BFF SHALL respond with HTTP `502`.
+The web-console BFF SHALL expose `GET /api/metrics/registered-users` as a same-origin proxy route that queries Prometheus and returns at least `{ "total_registered": N }`. Optional adoption fields defined in RU-10 SHALL be included when the corresponding Prometheus series exist. Dashboard-operator authorization SHALL match `web-console/operational-dashboard.spec.md` OP-DASH-04. When Prometheus is unreachable, the BFF SHALL respond with HTTP `502`.
 
 #### Scenario: Collector emits registered user gauge on scrape
 
@@ -169,6 +176,50 @@ The web-console BFF SHALL expose `GET /api/metrics/registered-users` as a same-o
 - GIVEN Prometheus returns `hypershell_users_registered_total` with value `42`
 - WHEN an authorized caller sends `GET /api/metrics/registered-users`
 - THEN the BFF SHALL respond with HTTP `200` and `{ "total_registered": 42 }`
+
+---
+
+### Requirement: RU-10 -- Registered User Adoption Metrics
+
+The API server SHALL record at most one `user_daily_activities` row per registered user per UTC calendar day when that user makes an authenticated API request (HTTP or gRPC). Activity rows older than the 30-day retention window SHALL be pruned at most once per UTC day.
+
+The users metrics collector SHALL emit:
+
+| Prometheus series | Meaning |
+| --- | --- |
+| `hypershell_users_created_last_7_days_total` | Registered users created in the trailing 7 UTC days |
+| `hypershell_users_created_last_30_days_total` | Registered users created in the trailing 30 UTC days |
+| `hypershell_users_unique_logins_daily_total{activity_date}` | Distinct registered users with activity on that UTC date |
+| `hypershell_users_unique_logins_last_7_days_total` | Distinct registered users with activity on any day in the trailing 7 UTC days inclusive of today |
+| `hypershell_users_unique_logins_last_30_days_total` | Distinct registered users with activity on any day in the trailing 30 UTC days inclusive of today |
+
+The 7- and 30-day unique-login rollups SHALL count each user at most once across the window, even when the user was active on multiple days.
+
+The BFF `GET /api/metrics/registered-users` response SHALL expose optional fields:
+
+| Field | Source |
+| --- | --- |
+| `created_last_7_days` | `hypershell_users_created_last_7_days_total` |
+| `created_last_30_days` | `hypershell_users_created_last_30_days_total` |
+| `unique_logins_last_7_days` | `hypershell_users_unique_logins_last_7_days_total` |
+| `unique_logins_last_30_days` | `hypershell_users_unique_logins_last_30_days_total` |
+| `daily_unique_logins[]` | `hypershell_users_unique_logins_daily_total` vector |
+
+The operational dashboard `registered-users` widget SHALL render adoption stat rows and a daily unique-login sparkline when those fields are present (`web-console/operational-dashboard.spec.md` layout v31).
+
+#### Scenario: Repeat daily activity counts once per user in rollups
+
+- GIVEN user `alice` was active on two UTC days within the last 7 days
+- WHEN the users metrics collector evaluates adoption rollups
+- THEN `hypershell_users_unique_logins_last_7_days_total` SHALL be `1`
+- AND each `hypershell_users_unique_logins_daily_total` sample for those days SHALL be `1`
+
+#### Scenario: BFF returns adoption fields with total
+
+- GIVEN Prometheus exposes the adoption series from this requirement
+- WHEN an authorized caller sends `GET /api/metrics/registered-users`
+- THEN the BFF SHALL respond with HTTP `200`
+- AND the JSON body SHALL include `total_registered` plus the optional adoption fields
 
 ---
 
