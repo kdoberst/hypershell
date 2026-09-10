@@ -90,7 +90,7 @@ The SPA route modules for `/dashboard` and the dashboard-host root (`/`) SHALL w
 
 When OIDC is enabled, the BFF SHALL enforce the same role requirement for browser navigations to `/dashboard` and for `/` on hosts whose hostname starts with `dashboard.`. Non-admin users SHALL be redirected away (to `/` on the console host, or to the console host when the request arrived on a dashboard subdomain).
 
-When OIDC is enabled, the BFF SHALL enforce the same dashboard-admin role requirement on every `GET /api/metrics/*` route consumed by the operational dashboard host adapter (`cluster-memory`, `cluster-cpu`, `cluster-pods`, `cluster-nodes`, `gateways`, and `gateway-provision-duration` per OP-DASH-08). Authenticated callers without a dashboard-admin role SHALL receive HTTP `403`. Unauthenticated callers SHALL receive HTTP `401` or the standard BFF re-authentication response. When OIDC is disabled (no-auth dev mode), these routes SHALL remain open to unauthenticated callers, matching page behavior.
+When OIDC is enabled, the BFF SHALL enforce the same dashboard-admin role requirement on every `GET /api/metrics/*` route consumed by the operational dashboard host adapter (`cluster-memory`, `cluster-cpu`, `cluster-pods`, `cluster-nodes`, `gateways`, `gateway-sandboxes`, `gateway-provision-duration`, `platform-inventory`, and `user-activity` per OP-DASH-08). Authenticated callers without a dashboard-admin role SHALL receive HTTP `403`. Unauthenticated callers SHALL receive HTTP `401` or the standard BFF re-authentication response. When OIDC is disabled (no-auth dev mode), these routes SHALL remain open to unauthenticated callers, matching page behavior.
 
 #### Scenario: Non-admin is turned away from /dashboard
 
@@ -146,50 +146,42 @@ When the browser hostname is `dashboard.hypershell.localhost`, the SPA root rout
 
 ### Requirement: OP-DASH-06 -- Gateway Sandbox Metrics Adapter
 
-The host `DashboardControlPlane` adapter SHALL load `provisioned-sandboxes` by paginating `GET /api/hypershell/v1/gateways` through the browser TypeScript SDK with page size `100`, ordered by `name asc`, until all pages are retrieved.
+The host `DashboardControlPlane` adapter SHALL load `provisioned-sandboxes` from BFF `GET /api/metrics/gateway-sandboxes` in the `gateway-metrics` metric source (OP-DASH-23).
 
-The adapter SHALL validate each list response for internal consistency (page number, total count, and item count). An inconsistent response SHALL fail only the `gateway-list` metric source; other metric sources SHALL still be attempted (OP-DASH-19).
+The BFF route SHALL query Prometheus for `hypershell_gateways_active_sandboxes_total`, a fleet-wide gauge emitted by the API server metrics collector that sums `active_sandbox_count` across all gateways on each scrape (see `openshell-gateway-sandbox-count.spec.md` for field semantics).
 
-The adapter SHALL emit a `provisioned-sandboxes` metric whose `value` is the stringified sum of `active_sandbox_count` across all gateways in the aggregated list.
+The adapter SHALL emit a `provisioned-sandboxes` metric whose `value` is the stringified `active_sandboxes` count from the BFF response. The value SHALL NOT be a non-finite number.
 
-When summing `active_sandbox_count`, the adapter SHALL treat an omitted or null field on a gateway as `0` (matching database `COALESCE` semantics in `openshell-gateway-sandbox-count.spec.md`). The sum SHALL NOT produce a non-finite numeric result.
+A non-success BFF response for gateway sandboxes SHALL fail the entire `gateway-metrics` source (including `provisioned-gateways` and `provision-time`). Access control is enforced at the BFF route (dashboard-operator roles per OP-DASH-04).
 
-Gateway list results for sandbox aggregation SHALL be fleet-wide for dashboard operators. The API server SHALL apply the same fleet-wide gateway list visibility bypass for `hypershell-admins` and `platform:admin` as documented in `security/rbac-enforcement.spec.md`.
+#### Scenario: Prometheus sandbox count populates provisioned-sandboxes
 
-#### Scenario: Omitted sandbox counts do not break the aggregate
-
-- GIVEN the aggregated list contains gateways where some omit `active_sandbox_count` and others report `2` and `3`
-- WHEN the adapter computes `provisioned-sandboxes`
-- THEN the metric `value` SHALL be `"5"`
+- GIVEN `GET /api/metrics/gateway-sandboxes` returns `{ "active_sandboxes": 5 }`
+- WHEN `getOperationalMetrics` runs
+- THEN the adapter SHALL emit `provisioned-sandboxes` with `value: "5"`
 - AND the dashboard SHALL NOT display `NaN`
 
-#### Scenario: Multiple pages are aggregated for sandboxes
+#### Scenario: Gateway sandboxes failure omits gateway-metrics source
 
-- GIVEN the platform has 150 gateways
-- WHEN `getOperationalMetrics` runs
-- THEN the adapter SHALL issue two paginated list requests for sandbox aggregation
-- AND the `provisioned-sandboxes` metric SHALL reflect the sum across all pages
-
-#### Scenario: Inconsistent pagination omits sandbox metric only
-
-- GIVEN a list response reports `page: 2` when page `1` was requested
-- WHEN the adapter processes the response
-- THEN the `gateway-list` source SHALL be treated as failed
-- AND `provisioned-sandboxes` SHALL be omitted from the adapter response
+- GIVEN `GET /api/metrics/gateway-sandboxes` fails
+- WHEN the adapter processes the `gateway-metrics` source
+- THEN the `gateway-metrics` source SHALL be treated as failed
+- AND `provisioned-sandboxes`, `provisioned-gateways`, and `provision-time` SHALL be omitted
 - AND the dashboard SHALL NOT synthesize a zero sandbox count
 
 ---
 
 ### Requirement: OP-DASH-23 -- Gateway Prometheus Metrics Adapter
 
-The host `DashboardControlPlane` adapter SHALL load `provisioned-gateways` (see OP-DASH-07) and optionally `provision-time` from BFF Prometheus proxy routes in the `gateway-metrics` metric source:
+The host `DashboardControlPlane` adapter SHALL load `provisioned-gateways` (see OP-DASH-07), `provisioned-sandboxes` (OP-DASH-06), and optionally `provision-time` from BFF Prometheus proxy routes in the `gateway-metrics` metric source:
 
 - `GET /api/metrics/gateways` - fleet-wide phase counts from `hypershell_gateways_total` (see `platform/gateway-metrics-dashboard.spec.md` DASH-05)
+- `GET /api/metrics/gateway-sandboxes` - fleet-wide active sandbox sum from `hypershell_gateways_active_sandboxes_total` (OP-DASH-06)
 - `GET /api/metrics/gateway-provision-duration` - provision duration histogram (see `platform/gateway-provision-time.spec.md`)
 
-The adapter SHALL call `fetchGatewayMetrics` from `@openshift-online/hypershell-gateway-management-ui` for phase counts. A non-success BFF response SHALL fail the entire `gateway-metrics` source.
+The adapter SHALL call `fetchGatewayMetrics` from `@openshift-online/hypershell-gateway-management-ui` for phase counts. A non-success BFF response for gateways or gateway sandboxes SHALL fail the entire `gateway-metrics` source.
 
-`provision-time` SHALL be appended to the same source only when the provision-duration BFF route succeeds. When the route fails or returns no qualifying samples, `provision-time` SHALL be omitted while `provisioned-gateways` MAY still be emitted.
+`provision-time` SHALL be appended to the same source only when the provision-duration BFF route succeeds. When the route fails or returns no qualifying samples, `provision-time` SHALL be omitted while `provisioned-gateways` and `provisioned-sandboxes` MAY still be emitted.
 
 Gateway phase counts SHALL be fleet-wide and SHALL NOT be filtered by per-gateway RoleBindings. Access control is enforced at the BFF route (dashboard-operator roles per OP-DASH-04).
 
@@ -205,8 +197,7 @@ Gateway phase counts SHALL be fleet-wide and SHALL NOT be filtered by per-gatewa
 - GIVEN `GET /api/metrics/gateways` fails
 - WHEN the adapter processes the `gateway-metrics` source
 - THEN the `gateway-metrics` source SHALL be treated as failed
-- AND `provisioned-gateways` and `provision-time` SHALL be omitted
-- AND `provisioned-sandboxes` SHALL still be attempted from the REST list source when that source succeeds
+- AND `provisioned-gateways`, `provisioned-sandboxes`, and `provision-time` SHALL be omitted
 
 ---
 
@@ -241,15 +232,15 @@ Version 1 of the operational dashboard SHALL distinguish **connected** metrics (
 | Metric ID | Connected in v1 | Source when connected |
 | --- | --- | --- |
 | `provisioned-gateways` | Yes | BFF `GET /api/metrics/gateways` (Prometheus); OP-DASH-23, OP-DASH-07 |
-| `provisioned-sandboxes` | Yes | Sum of `active_sandbox_count` from paginated gateway list; OP-DASH-06 |
-| `registered-users` | Yes | See `platform/registered-users.spec.md` |
+| `provisioned-sandboxes` | Yes | BFF `GET /api/metrics/gateway-sandboxes` (Prometheus); OP-DASH-06 |
+| `registered-users` | Yes | BFF `GET /api/metrics/user-activity` (Prometheus); see `platform/registered-users.spec.md` |
 | `memory` | Yes | BFF `GET /api/metrics/cluster-memory` (Prometheus node-exporter); see `platform/cluster-memory.spec.md` |
 | `nodes` | Yes | BFF `GET /api/metrics/cluster-nodes` (Prometheus kube-state-metrics); see `platform/cluster-nodes.spec.md` |
 | `cpu` | Yes | BFF `GET /api/metrics/cluster-cpu` (Prometheus node-exporter); see `platform/cluster-cpu.spec.md` |
 | `pods` | Yes | BFF `GET /api/metrics/cluster-pods` (Prometheus kube-state-metrics); see `platform/cluster-pods.spec.md` |
 | `provision-time` | Yes | BFF `GET /api/metrics/gateway-provision-duration` (Prometheus control-plane histogram); see `platform/gateway-provision-time.spec.md` |
-| `managed-clusters` | Yes | Paginated `GET /api/hypershell/v1/managed_clusters`; see `platform/platform-inventory.spec.md` |
-| `managed-databases` | Yes | Paginated `GET /api/hypershell/v1/managed_databases`; see `platform/platform-inventory.spec.md` |
+| `managed-clusters` | Yes | BFF `GET /api/metrics/platform-inventory` (Prometheus); see `platform/platform-inventory.spec.md` |
+| `managed-databases` | Yes | BFF `GET /api/metrics/platform-inventory` (Prometheus); see `platform/platform-inventory.spec.md` |
 
 Widgets for placeholder metrics SHALL remain in the default layout and in the add-widgets drawer. When a metric ID is missing from the adapter response - whether because the metric is not yet connected or because its data source failed (OP-DASH-19) - the widget body SHALL render a localized "Metric unavailable" empty state (title and recovery guidance) instead of failing the entire dashboard.
 
@@ -316,14 +307,13 @@ The host `DashboardControlPlane` adapter SHALL load operational metrics from ind
 
 | Source | Metric IDs affected |
 | --- | --- |
-| BFF `GET /api/metrics/gateways` and `GET /api/metrics/gateway-provision-duration` (`gateway-metrics`) | `provisioned-gateways`, `provision-time` |
-| Paginated gateway list (`GET /api/hypershell/v1/gateways`) (`gateway-list`) | `provisioned-sandboxes` |
-| User activity stats (`GET /api/hypershell/v1/users/stats`) | `registered-users` |
+| BFF `GET /api/metrics/gateways`, `GET /api/metrics/gateway-sandboxes`, and `GET /api/metrics/gateway-provision-duration` (`gateway-metrics`) | `provisioned-gateways`, `provisioned-sandboxes`, `provision-time` |
+| BFF `GET /api/metrics/user-activity` (`registered-users`) | `registered-users` |
 | BFF `GET /api/metrics/cluster-memory` | `memory` |
 | BFF `GET /api/metrics/cluster-cpu` | `cpu` |
 | BFF `GET /api/metrics/cluster-pods` | `pods` |
 | BFF `GET /api/metrics/cluster-nodes` | `nodes` |
-| Paginated managed cluster and managed database lists (`GET /api/hypershell/v1/managed_clusters`, `GET /api/hypershell/v1/managed_databases`) | `managed-clusters`, `managed-databases` |
+| BFF `GET /api/metrics/platform-inventory` (`platform-inventory`) | `managed-clusters`, `managed-databases` |
 
 The adapter SHALL fetch these sources concurrently. When a source fails (network error, non-success HTTP status, inconsistent pagination, or other adapter validation error for that source), the adapter SHALL:
 
@@ -342,28 +332,28 @@ Workflow probes for `get-operational-metrics` SHALL record outcome `succeeded` w
 
 The dashboard page SHALL derive partial-failure warnings from the adapter result (omitted expected metrics and/or explicit failure metadata) rather than treating a partial response as a query error that blocks the grid.
 
-#### Scenario: Prometheus down does not hide REST-backed metrics
+#### Scenario: Prometheus down does not hide unrelated metric sources
 
-- GIVEN the gateway sandbox list and user activity stats requests succeed
-- AND every BFF metrics request fails (gateway counts, provision duration, and cluster metrics)
+- GIVEN `GET /api/metrics/user-activity` succeeds
+- AND every other BFF metrics request fails (gateway metrics, platform inventory, and cluster metrics)
 - WHEN the operator opens `/dashboard`
-- THEN sandbox and registered-user widgets SHALL display loaded values
-- AND gateway count, provision-time, and cluster metric widgets SHALL render the localized metric-unavailable state
+- THEN the registered-user widget SHALL display loaded values
+- AND gateway, sandbox, inventory, provision-time, and cluster metric widgets SHALL render the localized metric-unavailable state
 - AND a warning `Alert` SHALL explain that some metrics could not be loaded
 
-#### Scenario: Gateway list failure does not hide Prometheus gateway metrics
+#### Scenario: Gateway sandboxes failure does not hide other metrics
 
-- GIVEN `GET /api/metrics/gateways` and every BFF cluster-metrics request succeed
-- AND the paginated gateway list request fails
+- GIVEN `GET /api/metrics/gateways` fails (failing the entire `gateway-metrics` source)
+- AND every other metric source succeeds
 - WHEN the operator opens `/dashboard`
-- THEN gateway count, provision-time (when available), and cluster metric widgets SHALL display loaded values
-- AND the sandbox widget or summary row SHALL render the localized metric-unavailable state
+- THEN registered-user, inventory, and cluster metric widgets SHALL display loaded values
+- AND gateway count, sandbox, and provision-time widgets SHALL render the localized metric-unavailable state
 - AND a warning `Alert` SHALL explain that some metrics could not be loaded
 
 #### Scenario: Platform inventory failure does not hide other metrics
 
 - GIVEN every other metric source succeeds
-- AND the managed cluster or managed database list request fails
+- AND `GET /api/metrics/platform-inventory` fails
 - WHEN the operator opens `/dashboard`
 - THEN gateway, sandbox, registered-user, and cluster metric widgets SHALL display loaded values
 - AND inventory widgets and summary rows SHALL render the localized metric-unavailable state

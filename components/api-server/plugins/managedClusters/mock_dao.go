@@ -2,6 +2,7 @@ package managedClusters
 
 import (
 	"context"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -46,4 +47,8 @@ func (d *managedClusterDaoMock) FindByIDs(ctx context.Context, ids []string) (Ma
 
 func (d *managedClusterDaoMock) All(ctx context.Context) (ManagedClusterList, error) {
 	return d.managedClusters, nil
+}
+
+func (d *managedClusterDaoMock) InventorySnapshot(ctx context.Context, evaluationTime time.Time) (*ClusterInventorySnapshot, error) {
+	return buildClusterInventorySnapshot(d.managedClusters, evaluationTime), nil
 }

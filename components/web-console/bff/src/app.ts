@@ -20,11 +20,14 @@ import {
   type ServerConfig,
 } from "./config.js";
 import { queryGatewayPhaseCounts } from "./metrics-gateways.js";
+import { queryGatewaySandboxes } from "./metrics-gateway-sandboxes.js";
 import { queryClusterCpu } from "./metrics-cluster-cpu.js";
 import { queryClusterMemory } from "./metrics-cluster-memory.js";
 import { queryGatewayProvisionDuration } from "./metrics-gateway-provision-duration.js";
+import { queryPlatformInventory } from "./metrics-platform-inventory.js";
 import { queryClusterPods } from "./metrics-cluster-pods.js";
 import { queryClusterNodes } from "./metrics-cluster-nodes.js";
+import { queryUserActivity } from "./metrics-user-activity.js";
 import { tokenExpired } from "./tokens.js";
 import {
   disabledTracing,
@@ -557,6 +560,60 @@ export async function buildApp(
           { err: error },
           "gateway provision duration metrics query failed",
         );
+        reply.code(502);
+        return { error: "Metrics unavailable", statusCode: 502 };
+      }
+    },
+  );
+
+  app.get(
+    "/api/metrics/gateway-sandboxes",
+    { preHandler: requireDashboardMetricsAccess },
+    async (request, reply) => {
+      try {
+        return await queryGatewaySandboxes(
+          config.prometheusUrl,
+          config.prometheusQueryTimeoutMs,
+        );
+      } catch (error) {
+        request.log.warn({ err: error }, "gateway sandbox metrics query failed");
+        reply.code(502);
+        return { error: "Metrics unavailable", statusCode: 502 };
+      }
+    },
+  );
+
+  app.get(
+    "/api/metrics/platform-inventory",
+    { preHandler: requireDashboardMetricsAccess },
+    async (request, reply) => {
+      try {
+        return await queryPlatformInventory(
+          config.prometheusUrl,
+          config.prometheusQueryTimeoutMs,
+        );
+      } catch (error) {
+        request.log.warn(
+          { err: error },
+          "platform inventory metrics query failed",
+        );
+        reply.code(502);
+        return { error: "Metrics unavailable", statusCode: 502 };
+      }
+    },
+  );
+
+  app.get(
+    "/api/metrics/user-activity",
+    { preHandler: requireDashboardMetricsAccess },
+    async (request, reply) => {
+      try {
+        return await queryUserActivity(
+          config.prometheusUrl,
+          config.prometheusQueryTimeoutMs,
+        );
+      } catch (error) {
+        request.log.warn({ err: error }, "user activity metrics query failed");
         reply.code(502);
         return { error: "Metrics unavailable", statusCode: 502 };
       }

@@ -192,7 +192,7 @@ The operational dashboard host adapter SHALL populate an `OperationalMetric` wit
 | `trend` | `registration_daily` |
 | `activeTrend` | `active_daily` |
 
-The adapter SHALL obtain stats from `GET /api/hypershell/v1/users/stats` through the browser TypeScript SDK.
+The adapter SHALL obtain stats from BFF `GET /api/metrics/user-activity`, which queries Prometheus gauges emitted by the API server metrics collector from `GetActivityStats()` on each scrape.
 
 #### Scenario: Dashboard shows registered user total
 
@@ -202,11 +202,11 @@ The adapter SHALL obtain stats from `GET /api/hypershell/v1/users/stats` through
 - THEN the `registered-users` metric SHALL have `value: "42"`
 - AND the usage summary row SHALL display `42` under **Users**
 
-#### Scenario: Unauthorized adapter call omits registered-users metric
+#### Scenario: Unauthorized BFF call omits registered-users metric
 
-- GIVEN the signed-in user lacks dashboard-operator API authorization
+- GIVEN the signed-in user lacks dashboard-operator BFF authorization
 - AND at least one other metric source succeeds
-- WHEN the host adapter calls `GET /api/hypershell/v1/users/stats`
+- WHEN the host adapter calls `GET /api/metrics/user-activity`
 - THEN the `registered-users` metric SHALL be omitted from the adapter response
 - AND the dashboard SHALL show its localized partial-load warning (OP-DASH-09)
 - AND the registered-users widget and usage-summary row SHALL render the localized metric-unavailable state (not a silent zero count)
@@ -235,7 +235,7 @@ All user-visible strings SHALL use `defineMessages` in `operational-dashboard-ui
 
 Registered user stats SHALL load through the existing operational dashboard metrics query (`useGetMetricsData`) and SHALL inherit its refresh policy (`operationalDashboardRefreshMilliseconds`, currently 15 minutes) and manual refresh behavior defined in `web-console/operational-dashboard.spec.md` OP-DASH-09.
 
-A failed `GET /api/hypershell/v1/users/stats` request SHALL fail only the registered-users metric source (OP-DASH-19); the dashboard SHALL NOT display `0` as a fallback count.
+A failed `GET /api/metrics/user-activity` request SHALL fail only the registered-users metric source (OP-DASH-19); the dashboard SHALL NOT display `0` as a fallback count.
 
 #### Scenario: Refresh updates the displayed total
 
@@ -258,7 +258,7 @@ The API server SHALL include integration tests for:
 - Login recording on authenticated API access
 - Registration window boundary counting (`registered_last_7_days` and `registered_last_30_days` at inclusive UTC midnight edges)
 
-The web console SHALL include unit tests for the dashboard adapter mapping `UserActivityStats` into `registered-users`.
+The web console SHALL include unit tests for the dashboard adapter mapping the BFF `user-activity` response into `registered-users`.
 
 The operational dashboard package SHALL update Storybook fixtures and `mockOperationalDashboardMetrics` with extended registered-user fields.
 
