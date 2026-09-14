@@ -100,12 +100,12 @@ export const mockOperationalDashboardMetrics: OperationalDashboardMetrics =
       Object.freeze({
         id: "provision-time",
         provisionDuration: Object.freeze({
-          mean: "5.25",
-          p50: "4.80",
-          p95: "12.10",
+          mean: "315.00",
+          p50: "288.00",
+          p95: "726.00",
         }),
-        unit: "minutes",
-        value: "5.25",
+        unit: "sec",
+        value: "315.00",
       }),
       Object.freeze({
         id: "provision-reliability",

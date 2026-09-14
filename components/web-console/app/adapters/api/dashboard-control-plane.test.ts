@@ -385,12 +385,12 @@ describe("createDashboardControlPlaneAdapter", () => {
     expect(provisionTimeMetric).toEqual({
       id: "provision-time",
       provisionDuration: {
-        mean: "5.25",
-        p50: "4.80",
-        p95: "12.10",
+        mean: "315.00",
+        p50: "288.00",
+        p95: "726.00",
       },
-      unit: "minutes",
-      value: "5.25",
+      unit: "sec",
+      value: "315.00",
     });
     expect(provisionReliabilityMetric).toEqual({
       id: "provision-reliability",
@@ -476,7 +476,7 @@ describe("createDashboardControlPlaneAdapter", () => {
     expect(sandboxesMetric?.value).toBe("5");
   });
 
-  it("maps gateway provision duration histogram into average, P50, and P95 minutes", async () => {
+  it("maps gateway provision duration histogram into average, P50, and P95 seconds", async () => {
     mockClusterMetricsResponses(1024 ** 3, 512 * 1024 ** 2);
 
     const metrics = await adapter.getOperationalMetrics(context);
@@ -487,12 +487,12 @@ describe("createDashboardControlPlaneAdapter", () => {
     expect(provisionTimeMetric).toEqual({
       id: "provision-time",
       provisionDuration: {
-        mean: "5.25",
-        p50: "4.80",
-        p95: "12.10",
+        mean: "315.00",
+        p50: "288.00",
+        p95: "726.00",
       },
-      unit: "minutes",
-      value: "5.25",
+      unit: "sec",
+      value: "315.00",
     });
   });
 
