@@ -48,6 +48,7 @@ import { ManagedClusterProvidersChart } from "../dashboard/managed-cluster-provi
 import { ManagedClusterRegionsChart } from "../dashboard/managed-cluster-regions-chart";
 import { NodeStatusChart } from "../dashboard/node-status-chart";
 import { PodCapacityChart } from "../dashboard/pod-capacity-chart";
+import { ProvisionReliabilityChart } from "../dashboard/provision-reliability-chart";
 import { ProvisionTimeChart } from "../dashboard/provision-time-chart";
 import { isPodCapacityMetric } from "../dashboard/pod-capacity-metric";
 import {
@@ -394,6 +395,35 @@ export function ProvisionTimeCard({
     <WidgetContent>
       <Content className="hypershell-dashboard-provision-time-card">
         <ProvisionTimeChart metric={metric} />
+      </Content>
+    </WidgetContent>
+  );
+}
+
+function SummaryProvisionSuccessRateValue({
+  metric,
+}: Readonly<{ metric: OperationalMetric | undefined }>) {
+  const intl = useIntl();
+
+  if (!metric?.provisionOutcomes) {
+    return <SummaryUnavailableValue />;
+  }
+
+  const rate = metric.provisionOutcomes.successRatePercent;
+  if (!isDisplayableOperationalMetricValue(rate)) {
+    return <SummaryUnavailableValue />;
+  }
+
+  return <span>{intl.formatMessage(messages.provisionReliabilityRate, { rate })}</span>;
+}
+
+export function ProvisionReliabilityCard({
+  metric,
+}: Readonly<{ metric: OperationalMetric }>) {
+  return (
+    <WidgetContent bodyClassName="hypershell-dashboard-status-donut-card--compact">
+      <Content className="hypershell-dashboard-status-donut-card">
+        <ProvisionReliabilityChart metric={metric} />
       </Content>
     </WidgetContent>
   );
@@ -1040,6 +1070,18 @@ export function SystemSummaryCard({
             <SummaryProvisionDurationValue
               metric={metrics.find((metric) => metric.id === "provision-time")}
               valueKey="mean"
+            />
+          </DescriptionListDescription>
+        </DescriptionListGroup>
+        <DescriptionListGroup>
+          <DescriptionListTerm>
+            <FormattedMessage {...messages.provisionSuccessRate24h} />
+          </DescriptionListTerm>
+          <DescriptionListDescription>
+            <SummaryProvisionSuccessRateValue
+              metric={metrics.find(
+                (metric) => metric.id === "provision-reliability",
+              )}
             />
           </DescriptionListDescription>
         </DescriptionListGroup>
