@@ -3,9 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { OperationalMetric } from "../application/dashboard-types";
 import {
   getProvisionReliabilityStatusLevel,
+  getProvisionReliabilitySummaryTermMessage,
+  getProvisionReliabilityWindowCaptionMessage,
   getProvisionSuccessColor,
   parseProvisionReliabilityStats,
 } from "./provision-reliability-data";
+import { messages } from "../messages";
 import { STATUS_DONUT_COLORS } from "./status-donut-colors";
 
 const provisionReliabilityMetric: OperationalMetric = {
@@ -38,5 +41,26 @@ describe("provision reliability data", () => {
     expect(getProvisionSuccessColor(99)).toBe(STATUS_DONUT_COLORS.healthy);
     expect(getProvisionSuccessColor(97)).toBe(STATUS_DONUT_COLORS.degraded);
     expect(getProvisionSuccessColor(90)).toBe(STATUS_DONUT_COLORS.failed);
+  });
+
+  it("selects lifetime labels when the lifetime fallback window is active", () => {
+    expect(
+      getProvisionReliabilityWindowCaptionMessage("duration_lifetime"),
+    ).toBe(messages.provisionReliabilityLifetimeSuccessCount);
+    expect(getProvisionReliabilitySummaryTermMessage("duration_lifetime")).toBe(
+      messages.provisionSuccessRateLifetime,
+    );
+  });
+
+  it("defaults to 24-hour labels for outcome and duration 24h windows", () => {
+    expect(getProvisionReliabilityWindowCaptionMessage("outcomes_24h")).toBe(
+      messages.provisionReliabilityLast24Hours,
+    );
+    expect(getProvisionReliabilityWindowCaptionMessage("duration_24h")).toBe(
+      messages.provisionReliabilityLast24Hours,
+    );
+    expect(getProvisionReliabilitySummaryTermMessage(undefined)).toBe(
+      messages.provisionSuccessRate24h,
+    );
   });
 });

@@ -44,6 +44,7 @@ const mockGatewayProvisionDurationResponse = {
 
 const mockGatewayProvisionOutcomesResponse = {
   failure_count_24h: 1,
+  success_count_window: "outcomes_24h" as const,
   hourly_success_rate: [
     {
       failure_count: 1,
@@ -397,6 +398,7 @@ describe("createDashboardControlPlaneAdapter", () => {
       provisionOutcomes: {
         failureCount24h: "1",
         successCount24h: "9",
+        successCountWindow: "outcomes_24h",
         successRatePercent: "90.0",
       },
       successRateTrend: {
@@ -509,6 +511,7 @@ describe("createDashboardControlPlaneAdapter", () => {
       provisionOutcomes: {
         failureCount24h: "1",
         successCount24h: "9",
+        successCountWindow: "outcomes_24h",
         successRatePercent: "90.0",
       },
       successRateTrend: {

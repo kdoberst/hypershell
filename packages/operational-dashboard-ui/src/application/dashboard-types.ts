@@ -28,9 +28,15 @@ export interface OperationalMetricProvisionDuration {
   p95: string;
 }
 
+export type ProvisionSuccessCountWindow =
+  | "duration_24h"
+  | "duration_lifetime"
+  | "outcomes_24h";
+
 export interface OperationalMetricProvisionOutcomes {
   failureCount24h: string;
   successCount24h: string;
+  successCountWindow?: ProvisionSuccessCountWindow;
   successRatePercent: string;
 }
 

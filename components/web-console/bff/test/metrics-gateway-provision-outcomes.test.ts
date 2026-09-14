@@ -122,6 +122,7 @@ describe("queryGatewayProvisionOutcomes", () => {
           },
         ],
         success_count_24h: 9,
+        success_count_window: "outcomes_24h",
         success_rate_percent: 90,
       });
     } finally {
@@ -165,6 +166,7 @@ describe("queryGatewayProvisionOutcomes", () => {
         failure_count_24h: 0,
         hourly_success_rate: [],
         success_count_24h: 0,
+        success_count_window: "outcomes_24h",
         success_rate_percent: null,
       });
     } finally {
@@ -229,6 +231,47 @@ describe("queryGatewayProvisionOutcomes", () => {
           },
         ],
         success_count_24h: 3,
+        success_count_window: "duration_24h",
+        success_rate_percent: 100,
+      });
+    } finally {
+      prometheus.close();
+    }
+  });
+
+  it("falls back to the lifetime duration histogram when 24-hour counters are empty", async () => {
+    const prometheus = await startPrometheusStub((request, response) => {
+      const url = new URL(request.url ?? "", "http://127.0.0.1");
+      const query = url.searchParams.get("query");
+      response.setHeader("content-type", "application/json");
+
+      if (
+        query === gatewayProvisionOutcomesSuccess24hPromql ||
+        query === gatewayProvisionOutcomesFailure24hPromql ||
+        query === gatewayProvisionDurationCount24hPromql
+      ) {
+        response.end(prometheusSample("0"));
+        return;
+      }
+      if (query === gatewayProvisionDurationCountLifetimePromql) {
+        response.end(prometheusSample("12"));
+        return;
+      }
+
+      response.statusCode = 400;
+      response.end();
+    });
+
+    try {
+      const outcomes = await queryGatewayProvisionOutcomes(
+        `http://127.0.0.1:${String(prometheus.port)}`,
+        5_000,
+      );
+      expect(outcomes).toEqual({
+        failure_count_24h: 0,
+        hourly_success_rate: [],
+        success_count_24h: 12,
+        success_count_window: "duration_lifetime",
         success_rate_percent: 100,
       });
     } finally {
