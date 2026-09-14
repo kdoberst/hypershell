@@ -72,6 +72,10 @@ interface GatewayProvisionOutcomesResponse {
   failure_count_24h: number;
   hourly_success_rate: GatewayProvisionHourlySuccessRate[];
   success_count_24h: number;
+  success_count_window:
+    | "duration_24h"
+    | "duration_lifetime"
+    | "outcomes_24h";
   success_rate_percent: number | null;
 }
 
@@ -272,6 +276,7 @@ async function fetchGatewayProvisionOutcomesMetric(
       provisionOutcomes: {
         failureCount24h: String(body.failure_count_24h),
         successCount24h: String(body.success_count_24h),
+        successCountWindow: body.success_count_window,
         successRatePercent,
       },
       ...(hourlyPoints.length >= 2

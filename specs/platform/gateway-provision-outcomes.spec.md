@@ -143,6 +143,7 @@ The web-console BFF SHALL expose `GET /api/metrics/gateway-provision-outcomes` a
 {
   "success_count_24h": 9,
   "failure_count_24h": 1,
+  "success_count_window": "outcomes_24h",
   "success_rate_percent": 90.0,
   "hourly_success_rate": [
     {
@@ -161,10 +162,13 @@ When no provisions completed in the window and GPO-04 does not apply, the route 
 {
   "success_count_24h": 0,
   "failure_count_24h": 0,
+  "success_count_window": "outcomes_24h",
   "success_rate_percent": null,
   "hourly_success_rate": []
 }
 ```
+
+`success_count_window` SHALL be one of `outcomes_24h`, `duration_24h`, or `duration_lifetime`. It documents which source populated `success_count_24h` so the dashboard can label the lookback window correctly when GPO-04 fallbacks are active.
 
 The route SHALL NOT forward to the HyperShell API server and SHALL NOT require a HyperShell API bearer token.
 
@@ -198,6 +202,7 @@ When a fallback yields a positive success count, the BFF SHALL:
 
 - Set `success_count_24h` to the fallback value
 - Set `failure_count_24h` to `0`
+- Set `success_count_window` to `duration_24h` for the 24-hour duration proxy or `duration_lifetime` for the lifetime duration proxy
 - Compute `success_rate_percent` as `100.0` when only successes are known
 - Build `hourly_success_rate` from `sum(increase(gateway_provision_duration_seconds_count[1h]))` over the same 24-hour range when hourly samples exist
 
@@ -224,6 +229,7 @@ The `OperationalMetric` type SHALL include an optional `provisionOutcomes` objec
 interface OperationalMetricProvisionOutcomes {
   successCount24h: string;
   failureCount24h: string;
+  successCountWindow?: "outcomes_24h" | "duration_24h" | "duration_lifetime";
   successRatePercent: string;
 }
 ```
@@ -236,6 +242,7 @@ The adapter SHALL map the BFF response as:
 | `value` | Decimal string of `success_rate_percent`, rounded to **one** fractional digit |
 | `provisionOutcomes.successCount24h` | Stringified `success_count_24h` |
 | `provisionOutcomes.failureCount24h` | Stringified `failure_count_24h` |
+| `provisionOutcomes.successCountWindow` | Same value as BFF `success_count_window` |
 | `provisionOutcomes.successRatePercent` | Same string as `value` |
 | `successRateTrend` | Optional; present only when `hourly_success_rate` yields at least two points |
 

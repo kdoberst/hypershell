@@ -42,6 +42,7 @@ import { ManagedClusterRegionsChart } from "../dashboard/managed-cluster-regions
 import { NodeStatusChart } from "../dashboard/node-status-chart";
 import { PodCapacityChart } from "../dashboard/pod-capacity-chart";
 import { ProvisionReliabilityChart } from "../dashboard/provision-reliability-chart";
+import { getProvisionReliabilitySummaryTermMessage } from "../dashboard/provision-reliability-data";
 import { ProvisionTimeChart } from "../dashboard/provision-time-chart";
 import { isPodCapacityMetric } from "../dashboard/pod-capacity-metric";
 import {
@@ -357,6 +358,22 @@ export function GatewayReleasesCard({
         <GatewayReleasesChart metric={metric} />
       </Content>
     </WidgetContent>
+  );
+}
+
+function SummaryProvisionSuccessRateTerm({
+  metric,
+}: Readonly<{ metric: OperationalMetric | undefined }>) {
+  const intl = useIntl();
+
+  return (
+    <span>
+      {intl.formatMessage(
+        getProvisionReliabilitySummaryTermMessage(
+          metric?.provisionOutcomes?.successCountWindow,
+        ),
+      )}
+    </span>
   );
 }
 
@@ -1025,7 +1042,13 @@ export function SystemSummaryCard({
           },
           {
             key: "provision-reliability",
-            term: <FormattedMessage {...messages.provisionSuccessRate24h} />,
+            term: (
+              <SummaryProvisionSuccessRateTerm
+                metric={metrics.find(
+                  (metric) => metric.id === "provision-reliability",
+                )}
+              />
+            ),
             description: (
               <SummaryProvisionSuccessRateValue
                 metric={metrics.find(

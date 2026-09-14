@@ -392,6 +392,12 @@ export const messages = defineMessages({
     description:
       "Caption documenting the rolling 24-hour provision reliability lookback window.",
   },
+  provisionReliabilityLifetimeSuccessCount: {
+    id: "app.dashboard.provisionReliability.lifetimeSuccessCount",
+    defaultMessage: "Lifetime success count",
+    description:
+      "Caption when provision reliability success counts come from the lifetime duration histogram fallback.",
+  },
   provisionReliabilityRate: {
     id: "app.dashboard.provisionReliability.rate",
     defaultMessage: "{rate}%",
@@ -414,6 +420,12 @@ export const messages = defineMessages({
     defaultMessage: "Success rate (24h)",
     description:
       "Summary label for the rolling 24-hour gateway provision success rate.",
+  },
+  provisionSuccessRateLifetime: {
+    id: "app.dashboard.summary.provisionSuccessRateLifetime",
+    defaultMessage: "Success rate (lifetime)",
+    description:
+      "Summary label when provision reliability uses the lifetime duration histogram fallback.",
   },
   refresh: {
     id: "app.dashboard.refresh",

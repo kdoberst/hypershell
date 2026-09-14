@@ -27,10 +27,16 @@ export interface GatewayProvisionHourlySuccessRate {
   success_rate_percent: number;
 }
 
+export type GatewayProvisionSuccessCountWindow =
+  | "duration_24h"
+  | "duration_lifetime"
+  | "outcomes_24h";
+
 export interface GatewayProvisionOutcomes {
   failure_count_24h: number;
   hourly_success_rate: GatewayProvisionHourlySuccessRate[];
   success_count_24h: number;
+  success_count_window: GatewayProvisionSuccessCountWindow;
   success_rate_percent: number | null;
 }
 
@@ -250,20 +256,14 @@ export async function queryGatewayProvisionOutcomes(
   const durationCountLifetimeQuery = `sum(${durationCountMetricName})`;
   const durationCountHourlyQuery = `sum(increase(${durationCountMetricName}[1h]))`;
 
-  let successCount24h = roundCount(
-    await queryPrometheusInstantNumber(
-      prometheusUrl,
-      success24hQuery,
-      timeoutMs,
-    ),
-  );
-  let failureCount24h = roundCount(
-    await queryPrometheusInstantNumber(
-      prometheusUrl,
-      failure24hQuery,
-      timeoutMs,
-    ),
-  );
+  const [successCountRaw, failureCountRaw] = await Promise.all([
+    queryPrometheusInstantNumber(prometheusUrl, success24hQuery, timeoutMs),
+    queryPrometheusInstantNumber(prometheusUrl, failure24hQuery, timeoutMs),
+  ]);
+
+  let successCount24h = roundCount(successCountRaw);
+  let failureCount24h = roundCount(failureCountRaw);
+  let successCountWindow: GatewayProvisionSuccessCountWindow = "outcomes_24h";
 
   let successHourlyIncreases: Map<number, number>;
   let failureHourlyIncreases: Map<number, number>;
@@ -280,6 +280,7 @@ export async function queryGatewayProvisionOutcomes(
     if (durationCount24h > 0) {
       successCount24h = durationCount24h;
       failureCount24h = 0;
+      successCountWindow = "duration_24h";
       successHourlyIncreases = await queryPrometheusHourlyIncreases(
         prometheusUrl,
         durationCountHourlyQuery,
@@ -298,6 +299,7 @@ export async function queryGatewayProvisionOutcomes(
       if (lifetimeSuccessCount > 0) {
         successCount24h = lifetimeSuccessCount;
         failureCount24h = 0;
+        successCountWindow = "duration_lifetime";
         successHourlyIncreases = new Map();
         failureHourlyIncreases = new Map();
       } else {
@@ -306,16 +308,18 @@ export async function queryGatewayProvisionOutcomes(
       }
     }
   } else {
-    successHourlyIncreases = await queryPrometheusHourlyIncreases(
-      prometheusUrl,
-      successHourlyQuery,
-      timeoutMs,
-    );
-    failureHourlyIncreases = await queryPrometheusHourlyIncreases(
-      prometheusUrl,
-      failureHourlyQuery,
-      timeoutMs,
-    );
+    [successHourlyIncreases, failureHourlyIncreases] = await Promise.all([
+      queryPrometheusHourlyIncreases(
+        prometheusUrl,
+        successHourlyQuery,
+        timeoutMs,
+      ),
+      queryPrometheusHourlyIncreases(
+        prometheusUrl,
+        failureHourlyQuery,
+        timeoutMs,
+      ),
+    ]);
   }
 
   const successRatePercent = computeSuccessRatePercent(
@@ -330,6 +334,7 @@ export async function queryGatewayProvisionOutcomes(
       failureHourlyIncreases,
     ),
     success_count_24h: successCount24h,
+    success_count_window: successCountWindow,
     success_rate_percent: successRatePercent,
   };
 }
