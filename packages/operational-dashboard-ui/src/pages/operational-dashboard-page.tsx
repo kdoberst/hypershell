@@ -18,6 +18,7 @@ import {
 import {
   CheckCircleIcon,
   ClusterIcon,
+  CodeBranchIcon,
   CubesIcon,
   DatabaseIcon,
   HourglassHalfIcon,
@@ -45,6 +46,7 @@ import {
   ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT,
   defaultDashboardLayoutTemplate,
   DASHBOARD_COLUMN_COUNT,
+  GATEWAY_RELEASES_WIDGET_HEIGHT,
   INVENTORY_SUMMARY_WIDGET_HEIGHT,
   localizeDashboardLayoutTemplate,
   NODE_STATUS_WIDGET_HEIGHT,
@@ -59,6 +61,7 @@ import {
   getActiveWidgetTypes,
   isValidSavedTemplate,
   sanitizeDashboardTemplate,
+  stripRemovedWidgetTypes,
 } from "../dashboard/dashboard-layout-persistence";
 import { UtilizationChart } from "../dashboard/utilization-chart";
 import { useDashboardUi } from "../dashboard-ui-provider";
@@ -66,6 +69,7 @@ import { messages } from "../messages";
 import { ResourceRefreshButton } from "../shared/resource-refresh-button";
 import "./dashboard-widget.css";
 import {
+  GatewayReleasesCard,
   GatewayStatusCard,
   InventorySummaryCard,
   ManagedClusterProvidersCard,
@@ -86,7 +90,7 @@ import { useGetMetricsData } from "./get-metrics-data";
 
 const baseTemplate = defaultDashboardLayoutTemplate;
 
-const LAYOUT_STORAGE_KEY = "hypershell.operational-dashboard.layout.v35";
+const LAYOUT_STORAGE_KEY = "hypershell.operational-dashboard.layout.v37";
 const CUSTOM_COLUMNS: Record<Variants, number> = {
   xl: 4,
   lg: 4,
@@ -126,7 +130,10 @@ function readSavedTemplate(
 
     return {
       invalid: false,
-      template: localizeDashboardLayoutTemplate(parsed, intl),
+      template: localizeDashboardLayoutTemplate(
+        stripRemovedWidgetTypes(parsed),
+        intl,
+      ),
     };
   } catch {
     return { invalid: true, template: localizedBaseTemplate };
@@ -183,6 +190,7 @@ function createWidgetMapping(
       | "metric"
       | "users"
       | "gateway-status"
+      | "gateway-releases"
       | "node-status"
       | "pod-capacity"
       | "provision-time"
@@ -220,6 +228,10 @@ function createWidgetMapping(
 
     if (metricType === "gateway-status") {
       return <GatewayStatusCard metric={metric} />;
+    }
+
+    if (metricType === "gateway-releases") {
+      return <GatewayReleasesCard metric={metric} />;
     }
 
     if (metricType === "node-status") {
@@ -350,6 +362,25 @@ function createWidgetMapping(
           "gateway-status",
         ),
     },
+    "gateway-releases": {
+      defaults: {
+        h: GATEWAY_RELEASES_WIDGET_HEIGHT,
+        maxH: GATEWAY_RELEASES_WIDGET_HEIGHT + 2,
+        minH: METRIC_WIDGET_DEFAULTS.minH,
+        w: 1,
+      },
+      config: {
+        icon: <CodeBranchIcon />,
+        title: intl.formatMessage(messages.gatewayReleasesWidget),
+      },
+      renderWidget: () =>
+        renderMetric(
+          "gateway-releases",
+          "",
+          messages.gatewayReleasesWidget,
+          "gateway-releases",
+        ),
+    },
     "provision-time": {
       defaults: {
         h: PROVISION_TIME_WIDGET_HEIGHT,
@@ -386,20 +417,6 @@ function createWidgetMapping(
           "",
           messages.provisionReliabilityWidget,
           "provision-reliability",
-        ),
-    },
-    "provisioned-sandboxes": {
-      defaults: METRIC_WIDGET_DEFAULTS,
-      config: {
-        icon: <CubesIcon />,
-        title: intl.formatMessage(messages.widgetSandboxes),
-      },
-      renderWidget: () =>
-        renderMetric(
-          "provisioned-sandboxes",
-          "",
-          messages.widgetSandboxes,
-          "metric",
         ),
     },
     cpu: {
@@ -682,7 +699,9 @@ export function OperationalDashboardPage({
       return;
     }
 
-    const sanitized = sanitizeDashboardTemplate(nextTemplate);
+    const sanitized = stripRemovedWidgetTypes(
+      sanitizeDashboardTemplate(nextTemplate),
+    );
     const correlationId = crypto.randomUUID();
 
     setDashboardTemplate(sanitized);

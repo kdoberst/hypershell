@@ -44,6 +44,7 @@ export interface OperationalMetric {
   podPhases?: OperationalMetricPodPhases;
   provisionDuration?: OperationalMetricProvisionDuration;
   provisionOutcomes?: OperationalMetricProvisionOutcomes;
+  releaseDistribution?: Record<string, number>;
   status?: OperationalMetricStatus;
   successRateTrend?: OperationalMetricTrend;
   total?: string;
@@ -65,6 +66,7 @@ export type DashboardMetricSourceId =
   | "cluster-nodes"
   | "cluster-pods"
   | "gateway-metrics"
+  | "gateway-release-distribution"
   | "platform-inventory"
   | "registered-users";
 

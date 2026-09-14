@@ -13,6 +13,10 @@ import type {
 import type { SDKClient } from "@openshift-online/hypershell-sdk";
 
 import {
+  aggregateGatewayReleaseDistribution,
+  buildGatewayReleasesMetric,
+} from "./gateway-release-distribution-aggregation";
+import {
   platformInventoryMetricsResponseToMetrics,
   type PlatformInventoryMetricsResponse,
 } from "./platform-inventory-aggregation";
@@ -419,6 +423,19 @@ async function fetchRegisteredUsersMetric(
   return [registeredUsersResponseToMetric(body)];
 }
 
+async function fetchGatewayReleaseDistributionMetrics(
+  context: DashboardInvocationContext,
+  apiFactory: DashboardApiFactory,
+): Promise<OperationalMetric[]> {
+  const client = apiFactory(context.correlationId);
+  const aggregate = await aggregateGatewayReleaseDistribution(
+    client,
+    context.signal,
+  );
+
+  return [buildGatewayReleasesMetric(aggregate)];
+}
+
 async function fetchPlatformInventoryMetrics(
   context: DashboardInvocationContext,
 ): Promise<OperationalMetric[]> {
@@ -456,6 +473,11 @@ const metricSources: readonly MetricSourceDefinition[] = [
   {
     id: "platform-inventory",
     fetch: async (context) => fetchPlatformInventoryMetrics(context),
+  },
+  {
+    id: "gateway-release-distribution",
+    fetch: async (context, apiFactory) =>
+      fetchGatewayReleaseDistributionMetrics(context, apiFactory),
   },
   {
     id: "cluster-memory",

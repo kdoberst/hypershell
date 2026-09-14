@@ -20,11 +20,27 @@ const BASE_SUMMARY_WIDGET_HEIGHT = (SUMMARY_COLUMN_HEIGHT - METRIC_ROW_GAP) / 2;
 export const USAGE_SUMMARY_WIDGET_HEIGHT = BASE_SUMMARY_WIDGET_HEIGHT + 1;
 /** Gateway status matches usage summary height in the platform adoption section. */
 export const GATEWAY_STATUS_WIDGET_HEIGHT = USAGE_SUMMARY_WIDGET_HEIGHT;
+/** Gateway releases stat panel height in the platform adoption right column. */
+export const GATEWAY_RELEASES_WIDGET_HEIGHT = GATEWAY_STATUS_WIDGET_HEIGHT;
 /** Taller widget for the Users adoption card (stat grid and sparkline). */
 export const REGISTERED_USERS_WIDGET_HEIGHT = USAGE_SUMMARY_WIDGET_HEIGHT + 2;
 /** Gateway status height in the platform adoption right column. */
 export const ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT =
   REGISTERED_USERS_WIDGET_HEIGHT - METRIC_ROW_STEP;
+const ADOPTION_SECTION_START_Y = TITLE_ROW_OFFSET;
+/** Grid row where the gateway releases widget begins (below gateway status). */
+export const ADOPTION_GATEWAY_RELEASES_Y =
+  ADOPTION_SECTION_START_Y +
+  ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT +
+  METRIC_ROW_GAP;
+const ADOPTION_RIGHT_COLUMN_HEIGHT =
+  ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT +
+  METRIC_ROW_GAP +
+  GATEWAY_RELEASES_WIDGET_HEIGHT;
+const ADOPTION_SECTION_HEIGHT = Math.max(
+  REGISTERED_USERS_WIDGET_HEIGHT,
+  ADOPTION_RIGHT_COLUMN_HEIGHT,
+);
 /** Stats list and P95 note. */
 export const PROVISION_TIME_WIDGET_HEIGHT = METRIC_WIDGET_HEIGHT + 1;
 /** Donut and hourly success-rate sparkline. */
@@ -41,10 +57,9 @@ export const HUB_CLUSTER_SECTION_HEIGHT =
   );
 /** Spans both hub cluster rows; fits provision duration and success-rate rows. */
 export const SYSTEM_SUMMARY_WIDGET_HEIGHT = HUB_CLUSTER_SECTION_HEIGHT;
-const ADOPTION_SECTION_START_Y = TITLE_ROW_OFFSET;
 /** Grid row for the hub cluster section title. */
 const HUB_CLUSTER_TITLE_Y =
-  ADOPTION_SECTION_START_Y + REGISTERED_USERS_WIDGET_HEIGHT + METRIC_ROW_GAP;
+  ADOPTION_SECTION_START_Y + ADOPTION_SECTION_HEIGHT + METRIC_ROW_GAP;
 /** Grid row where hub-cluster capacity widgets begin (below hub cluster title). */
 export const HUB_CLUSTER_START_Y = HUB_CLUSTER_TITLE_Y + TITLE_ROW_OFFSET;
 const HUB_CLUSTER_ROW_2_Y =
@@ -78,6 +93,7 @@ const WIDGET_TITLE_MESSAGES = {
   "managed-databases": messages.widgetManagedDatabases,
   "managed-database-status": messages.widgetManagedDatabaseStatus,
   "gateway-status": messages.gatewayStatusWidget,
+  "gateway-releases": messages.gatewayReleasesWidget,
   memory: messages.widgetMemory,
   nodes: messages.nodes,
   "provision-reliability": messages.provisionReliabilityWidget,
@@ -118,22 +134,22 @@ const fourColumnLayout = [
     y: ADOPTION_SECTION_START_Y,
   },
   {
-    h: METRIC_WIDGET_HEIGHT,
-    i: "provisioned-sandboxes#1",
-    title: "Sandboxes",
-    w: 1,
-    widgetType: "provisioned-sandboxes",
-    x: 3,
-    y: ADOPTION_SECTION_START_Y,
-  },
-  {
     h: ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT,
     i: "gateway-status#1",
     title: "Gateway status",
     w: 1,
     widgetType: "gateway-status",
     x: 3,
-    y: ADOPTION_SECTION_START_Y + METRIC_ROW_STEP,
+    y: ADOPTION_SECTION_START_Y,
+  },
+  {
+    h: GATEWAY_RELEASES_WIDGET_HEIGHT,
+    i: "gateway-releases#1",
+    title: "Gateway releases",
+    w: 1,
+    widgetType: "gateway-releases",
+    x: 3,
+    y: ADOPTION_GATEWAY_RELEASES_Y,
   },
   {
     h: TITLE_WIDGET_HEIGHT,
@@ -282,9 +298,9 @@ function stackMobileY(
 const mobileLayoutOrder = [
   "section-title#platform-adoption",
   "usage-summary",
-  "registered-users",
-  "provisioned-sandboxes",
   "gateway-status",
+  "gateway-releases",
+  "registered-users",
   "section-title#hub-cluster",
   "system-summary",
   "memory",

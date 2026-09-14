@@ -68,6 +68,23 @@ export const messages = defineMessages({
     defaultMessage: "Gateway status",
     description: "Title for the gateway status dashboard widget.",
   },
+  gatewayReleasesSummaryAriaLabel: {
+    id: "app.dashboard.gatewayReleases.summaryAriaLabel",
+    defaultMessage: "Gateways by release",
+    description:
+      "Accessible label for the gateway releases stat panel in the dashboard.",
+  },
+  gatewayReleasesWidget: {
+    id: "app.dashboard.widget.gatewayReleases",
+    defaultMessage: "Gateway releases",
+    description: "Title for the gateway releases dashboard widget.",
+  },
+  metricSourceGatewayReleaseDistribution: {
+    id: "app.dashboard.metricSource.gatewayReleaseDistribution",
+    defaultMessage: "Gateway releases",
+    description:
+      "Label for the gateway release distribution metric source in partial-load warnings.",
+  },
   inventoryStatusUnknown: {
     id: "app.dashboard.inventoryStatus.unknown",
     defaultMessage: "Unknown",

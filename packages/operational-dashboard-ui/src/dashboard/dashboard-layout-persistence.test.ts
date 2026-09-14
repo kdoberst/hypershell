@@ -6,6 +6,7 @@ import {
   getActiveWidgetTypes,
   isValidSavedTemplate,
   sanitizeDashboardTemplate,
+  stripRemovedWidgetTypes,
 } from "./dashboard-layout-persistence";
 
 describe("dashboard layout persistence", () => {
@@ -14,8 +15,8 @@ describe("dashboard layout persistence", () => {
       "section-title",
       "usage-summary",
       "registered-users",
-      "provisioned-sandboxes",
       "gateway-status",
+      "gateway-releases",
       "system-summary",
       "memory",
       "cpu",
@@ -80,5 +81,27 @@ describe("dashboard layout persistence", () => {
     expect(
       sanitized.xl.filter((item) => item.widgetType === "section-title"),
     ).toHaveLength(3);
+  });
+
+  it("removes retired widget types from saved templates", () => {
+    const sandboxesWidget = {
+      h: 3,
+      i: "provisioned-sandboxes#1",
+      title: "Sandboxes",
+      w: 1,
+      widgetType: "provisioned-sandboxes",
+      x: 3,
+      y: 0,
+    };
+    const templateWithRetiredWidget = {
+      ...defaultDashboardLayoutTemplate,
+      xl: [...defaultDashboardLayoutTemplate.xl, sandboxesWidget],
+    };
+
+    const stripped = stripRemovedWidgetTypes(templateWithRetiredWidget);
+
+    expect(
+      stripped.xl.some((item) => item.widgetType === "provisioned-sandboxes"),
+    ).toBe(false);
   });
 });
