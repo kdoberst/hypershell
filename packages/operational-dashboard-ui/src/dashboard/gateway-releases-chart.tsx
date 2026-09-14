@@ -2,11 +2,11 @@ import { useMemo } from "react";
 import { useIntl } from "react-intl";
 
 import type { OperationalMetric } from "../application/dashboard-types";
-import { messages } from "../messages";
-import { DashboardStatPanel } from "./dashboard-stat-panel";
+import { DashboardFlatDataPanel } from "./dashboard-flat-data-panel";
 import { buildGatewayReleaseListEntries } from "./gateway-release-distribution-data";
 import { inventoryDimensionLabel } from "./inventory-dimension-donut-data";
 import { formatOperationalMetricDisplayValue } from "./operational-metric-display";
+import { messages } from "../messages";
 
 export function GatewayReleasesChart({
   metric,
@@ -22,12 +22,15 @@ export function GatewayReleasesChart({
   }
 
   return (
-    <DashboardStatPanel
+    <DashboardFlatDataPanel
       ariaLabel={intl.formatMessage(messages.gatewayReleasesSummaryAriaLabel)}
       rows={entries.map((entry) => ({
         key: entry.label,
-        label: inventoryDimensionLabel(intl, entry.label),
-        value: formatOperationalMetricDisplayValue(String(entry.count), intl),
+        term: inventoryDimensionLabel(intl, entry.label),
+        description: formatOperationalMetricDisplayValue(
+          String(entry.count),
+          intl,
+        ),
       }))}
     />
   );

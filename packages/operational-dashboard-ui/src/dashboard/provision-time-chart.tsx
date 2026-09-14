@@ -1,16 +1,8 @@
-import {
-  Content,
-  DescriptionList,
-  DescriptionListDescription,
-  DescriptionListGroup,
-  DescriptionListTerm,
-  Stack,
-  StackItem,
-} from "@patternfly/react-core";
 import { useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { OperationalMetric } from "../application/dashboard-types";
+import { DashboardFlatDataPanel } from "./dashboard-flat-data-panel";
 import { messages } from "../messages";
 import {
   formatProvisionDurationValue,
@@ -40,42 +32,26 @@ export function ProvisionTimeChart({
   } as const;
 
   return (
-    <Stack hasGutter className="hypershell-dashboard-provision-time">
-      <StackItem>
-        <DescriptionList
-          isHorizontal
-          aria-label={intl.formatMessage(messages.provisionTimeStatsAriaLabel)}
-        >
-          {STAT_ROWS.map((row) => (
-            <DescriptionListGroup key={row.key} className="pf-v6-u-pb-sm">
-              <DescriptionListTerm>
-                <FormattedMessage {...row.label} />
-              </DescriptionListTerm>
-              <DescriptionListDescription>
-                {formatProvisionDurationValue(
-                  intl,
-                  statValues[row.key],
-                  metric.unit,
-                )}
-              </DescriptionListDescription>
-            </DescriptionListGroup>
-          ))}
-        </DescriptionList>
-      </StackItem>
-      <StackItem>
-        <Content
-          component="p"
-          className="hypershell-dashboard-provision-time__note"
-        >
-          <FormattedMessage
-            {...messages.provisionTimeP95Note}
-            values={{
-              duration: stats.p95Minutes.toFixed(2),
-              unit: metric.unit ?? "",
-            }}
-          />
-        </Content>
-      </StackItem>
-    </Stack>
+    <DashboardFlatDataPanel
+      ariaLabel={intl.formatMessage(messages.provisionTimeStatsAriaLabel)}
+      footer={
+        <FormattedMessage
+          {...messages.provisionTimeP95Note}
+          values={{
+            duration: stats.p95Minutes.toFixed(2),
+            unit: metric.unit ?? "",
+          }}
+        />
+      }
+      rows={STAT_ROWS.map((row) => ({
+        key: row.key,
+        term: <FormattedMessage {...row.label} />,
+        description: formatProvisionDurationValue(
+          intl,
+          statValues[row.key],
+          metric.unit,
+        ),
+      }))}
+    />
   );
 }

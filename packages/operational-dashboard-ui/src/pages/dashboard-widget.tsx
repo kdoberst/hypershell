@@ -3,15 +3,6 @@ import {
   Card,
   CardBody,
   Content,
-  DataList,
-  DataListCell,
-  DataListItem,
-  DataListItemCells,
-  DataListItemRow,
-  DescriptionList,
-  DescriptionListDescription,
-  DescriptionListGroup,
-  DescriptionListTerm,
   Divider,
   Flex,
   FlexItem,
@@ -28,7 +19,7 @@ import {
   TrendDownIcon,
   TrendUpIcon,
 } from "@patternfly/react-icons";
-import type { PropsWithChildren, ReactNode } from "react";
+import type { PropsWithChildren } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import type { OperationalMetric } from "../application/dashboard-types";
@@ -40,6 +31,7 @@ import {
   formatOperationalMetricDisplayValue,
   isDisplayableOperationalMetricValue,
 } from "../dashboard/operational-metric-display";
+import { DashboardFlatDataPanel } from "../dashboard/dashboard-flat-data-panel";
 import { TrendSparklineChart } from "../dashboard/trend-sparkline-chart";
 import { getGatewayExceptionStatusCounts } from "../dashboard/gateway-exception-status-counts";
 import { GatewayReleasesChart } from "../dashboard/gateway-releases-chart";
@@ -134,87 +126,42 @@ function UsersStatValue({ value }: Readonly<{ value: string | undefined }>) {
   return <span>{formatOperationalMetricDisplayValue(value, intl)}</span>;
 }
 
-function UsersStatCell({
-  label,
-  value,
-}: Readonly<{
-  label: ReactNode;
-  value: string | undefined;
-}>) {
-  return (
-    <DataListCell className="hypershell-dashboard-users-stat-cell" width={2}>
-      <span className="hypershell-dashboard-users-stat-cell__label">
-        {label}
-      </span>
-      <span className="hypershell-dashboard-users-stat-cell__value">
-        <UsersStatValue value={value} />
-      </span>
-    </DataListCell>
-  );
-}
-
 function UsersAdoptionStats({
   metric,
 }: Readonly<{ metric: OperationalMetric }>) {
   const intl = useIntl();
-  const statsAriaLabel = intl.formatMessage(messages.registeredUsers);
 
   return (
-    <DataList
-      aria-label={statsAriaLabel}
-      className="hypershell-dashboard-users-card__stats"
-      isCompact
-      isPlain
-    >
-      <DataListItem aria-labelledby="users-adoption-stats">
-        <DataListItemRow>
-          <DataListItemCells
-            dataListCells={[
-              <UsersStatCell
-                key="added-7-days"
-                label={
-                  <FormattedMessage {...messages.registeredUsersAdded7Days} />
-                }
-                value={metric.createdLast7Days}
-              />,
-              <UsersStatCell
-                key="added-30-days"
-                label={
-                  <FormattedMessage {...messages.registeredUsersAdded30Days} />
-                }
-                value={metric.createdLast30Days}
-              />,
-            ]}
-            rowid="users-adoption-added"
-          />
-        </DataListItemRow>
-        <DataListItemRow>
-          <DataListItemCells
-            dataListCells={[
-              <UsersStatCell
-                key="unique-logins-7-days"
-                label={
-                  <FormattedMessage
-                    {...messages.registeredUsersUniqueLogins7Days}
-                  />
-                }
-                value={metric.uniqueLoginsLast7Days}
-              />,
-              <UsersStatCell
-                key="unique-logins-30-days"
-                label={
-                  <FormattedMessage
-                    {...messages.registeredUsersUniqueLogins30Days}
-                  />
-                }
-                value={metric.uniqueLoginsLast30Days}
-              />,
-            ]}
-            rowid="users-adoption-logins"
-          />
-        </DataListItemRow>
-      </DataListItem>
-    </DataList>
+    <DashboardFlatDataPanel
+      ariaLabel={intl.formatMessage(messages.registeredUsers)}
+      pairsPerRow={2}
+      rows={[
+        {
+          key: "added-7-days",
+          term: <FormattedMessage {...messages.registeredUsersAdded7Days} />,
+          description: <UsersStatValue value={metric.createdLast7Days} />,
+        },
+        {
+          key: "unique-logins-7-days",
+          term: (
+            <FormattedMessage {...messages.registeredUsersUniqueLogins7Days} />
+          ),
+          description: <UsersStatValue value={metric.uniqueLoginsLast7Days} />,
+        },
+        {
+          key: "added-30-days",
+          term: <FormattedMessage {...messages.registeredUsersAdded30Days} />,
+          description: <UsersStatValue value={metric.createdLast30Days} />,
+        },
+        {
+          key: "unique-logins-30-days",
+          term: (
+            <FormattedMessage {...messages.registeredUsersUniqueLogins30Days} />
+          ),
+          description: <UsersStatValue value={metric.uniqueLoginsLast30Days} />,
+        },
+      ]}
+    />
   );
 }
 
@@ -394,7 +341,7 @@ export function ProvisionTimeCard({
 }: Readonly<{ metric: OperationalMetric }>) {
   return (
     <WidgetContent>
-      <Content className="hypershell-dashboard-provision-time-card">
+      <Content className="hypershell-dashboard-flat-data-card">
         <ProvisionTimeChart metric={metric} />
       </Content>
     </WidgetContent>
@@ -406,7 +353,7 @@ export function GatewayReleasesCard({
 }: Readonly<{ metric: OperationalMetric }>) {
   return (
     <WidgetContent>
-      <Content className="hypershell-dashboard-provision-time-card">
+      <Content className="hypershell-dashboard-flat-data-card">
         <GatewayReleasesChart metric={metric} />
       </Content>
     </WidgetContent>
@@ -997,29 +944,24 @@ export function UsageSummaryCard({
 
   return (
     <WidgetContent>
-      <DescriptionList
-        isHorizontal
-        aria-label={intl.formatMessage(messages.summaryUsageAriaLabel)}
-      >
-        {USAGE_SUMMARY_METRIC_IDS.map((metricId) => (
-          <DescriptionListGroup key={metricId}>
-            <DescriptionListTerm>
-              <FormattedMessage {...USAGE_SUMMARY_LABELS[metricId]} />
-            </DescriptionListTerm>
-            <DescriptionListDescription>
-              {metricId === "provisioned-gateways" ? (
-                <SummaryGatewayValue
-                  metric={metrics.find((metric) => metric.id === metricId)}
-                />
-              ) : (
-                <SummaryMetricValue
-                  metric={metrics.find((metric) => metric.id === metricId)}
-                />
-              )}
-            </DescriptionListDescription>
-          </DescriptionListGroup>
-        ))}
-      </DescriptionList>
+      <DashboardFlatDataPanel
+        ariaLabel={intl.formatMessage(messages.summaryUsageAriaLabel)}
+        isCompact={false}
+        rows={USAGE_SUMMARY_METRIC_IDS.map((metricId) => ({
+          key: metricId,
+          term: <FormattedMessage {...USAGE_SUMMARY_LABELS[metricId]} />,
+          description:
+            metricId === "provisioned-gateways" ? (
+              <SummaryGatewayValue
+                metric={metrics.find((metric) => metric.id === metricId)}
+              />
+            ) : (
+              <SummaryMetricValue
+                metric={metrics.find((metric) => metric.id === metricId)}
+              />
+            ),
+        }))}
+      />
     </WidgetContent>
   );
 }
@@ -1031,74 +973,69 @@ export function SystemSummaryCard({
 
   return (
     <WidgetContent>
-      <DescriptionList
-        isHorizontal
-        aria-label={intl.formatMessage(messages.summarySystemAriaLabel)}
-      >
-        <DescriptionListGroup>
-          <DescriptionListTerm>
-            <FormattedMessage {...messages.memory} />
-          </DescriptionListTerm>
-          <DescriptionListDescription>
-            <SummaryUtilizationValue
-              metric={metrics.find((metric) => metric.id === "memory")}
-            />
-          </DescriptionListDescription>
-        </DescriptionListGroup>
-        <DescriptionListGroup>
-          <DescriptionListTerm>
-            <FormattedMessage {...messages.cpus} />
-          </DescriptionListTerm>
-          <DescriptionListDescription>
-            <SummaryUtilizationValue
-              metric={metrics.find((metric) => metric.id === "cpu")}
-            />
-          </DescriptionListDescription>
-        </DescriptionListGroup>
-        <DescriptionListGroup>
-          <DescriptionListTerm>
-            <FormattedMessage {...messages.pods} />
-          </DescriptionListTerm>
-          <DescriptionListDescription>
-            <SummaryPodsValue
-              metric={metrics.find((metric) => metric.id === "pods")}
-            />
-          </DescriptionListDescription>
-        </DescriptionListGroup>
-        <DescriptionListGroup>
-          <DescriptionListTerm>
-            <FormattedMessage {...messages.nodes} />
-          </DescriptionListTerm>
-          <DescriptionListDescription>
-            <SummaryGatewayValue
-              metric={metrics.find((metric) => metric.id === "nodes")}
-            />
-          </DescriptionListDescription>
-        </DescriptionListGroup>
-        <DescriptionListGroup>
-          <DescriptionListTerm>
-            <FormattedMessage {...messages.provisionTime} />
-          </DescriptionListTerm>
-          <DescriptionListDescription>
-            <SummaryProvisionDurationValue
-              metric={metrics.find((metric) => metric.id === "provision-time")}
-              valueKey="mean"
-            />
-          </DescriptionListDescription>
-        </DescriptionListGroup>
-        <DescriptionListGroup>
-          <DescriptionListTerm>
-            <FormattedMessage {...messages.provisionSuccessRate24h} />
-          </DescriptionListTerm>
-          <DescriptionListDescription>
-            <SummaryProvisionSuccessRateValue
-              metric={metrics.find(
-                (metric) => metric.id === "provision-reliability",
-              )}
-            />
-          </DescriptionListDescription>
-        </DescriptionListGroup>
-      </DescriptionList>
+      <DashboardFlatDataPanel
+        ariaLabel={intl.formatMessage(messages.summarySystemAriaLabel)}
+        isCompact={false}
+        rows={[
+          {
+            key: "memory",
+            term: <FormattedMessage {...messages.memory} />,
+            description: (
+              <SummaryUtilizationValue
+                metric={metrics.find((metric) => metric.id === "memory")}
+              />
+            ),
+          },
+          {
+            key: "cpu",
+            term: <FormattedMessage {...messages.cpus} />,
+            description: (
+              <SummaryUtilizationValue
+                metric={metrics.find((metric) => metric.id === "cpu")}
+              />
+            ),
+          },
+          {
+            key: "pods",
+            term: <FormattedMessage {...messages.pods} />,
+            description: (
+              <SummaryPodsValue
+                metric={metrics.find((metric) => metric.id === "pods")}
+              />
+            ),
+          },
+          {
+            key: "nodes",
+            term: <FormattedMessage {...messages.nodes} />,
+            description: (
+              <SummaryGatewayValue
+                metric={metrics.find((metric) => metric.id === "nodes")}
+              />
+            ),
+          },
+          {
+            key: "provision-time",
+            term: <FormattedMessage {...messages.provisionTime} />,
+            description: (
+              <SummaryProvisionDurationValue
+                metric={metrics.find((metric) => metric.id === "provision-time")}
+                valueKey="mean"
+              />
+            ),
+          },
+          {
+            key: "provision-reliability",
+            term: <FormattedMessage {...messages.provisionSuccessRate24h} />,
+            description: (
+              <SummaryProvisionSuccessRateValue
+                metric={metrics.find(
+                  (metric) => metric.id === "provision-reliability",
+                )}
+              />
+            ),
+          },
+        ]}
+      />
     </WidgetContent>
   );
 }
@@ -1116,44 +1053,39 @@ export function InventorySummaryCard({
 
   return (
     <WidgetContent>
-      <DescriptionList
-        isHorizontal
-        aria-label={intl.formatMessage(messages.inventorySummaryAriaLabel)}
-      >
-        <DescriptionListGroup>
-          <DescriptionListTerm>
-            <FormattedMessage {...messages.managedClustersSummary} />
-          </DescriptionListTerm>
-          <DescriptionListDescription>
-            <SummaryInventoryValue metric={managedClusters} />
-          </DescriptionListDescription>
-        </DescriptionListGroup>
-        <DescriptionListGroup>
-          <DescriptionListTerm>
-            <FormattedMessage {...messages.managedClustersCreatedLast30Days} />
-          </DescriptionListTerm>
-          <DescriptionListDescription>
-            {managedClusters?.createdLast30Days !== undefined ? (
-              <SummaryMetricValue
-                metric={{
-                  id: "managed-clusters-created-last-30-days",
-                  value: managedClusters.createdLast30Days,
-                }}
-              />
-            ) : (
-              <SummaryUnavailableValue />
-            )}
-          </DescriptionListDescription>
-        </DescriptionListGroup>
-        <DescriptionListGroup>
-          <DescriptionListTerm>
-            <FormattedMessage {...messages.managedDatabasesSummary} />
-          </DescriptionListTerm>
-          <DescriptionListDescription>
-            <SummaryInventoryValue metric={managedDatabases} />
-          </DescriptionListDescription>
-        </DescriptionListGroup>
-      </DescriptionList>
+      <DashboardFlatDataPanel
+        ariaLabel={intl.formatMessage(messages.inventorySummaryAriaLabel)}
+        isCompact={false}
+        rows={[
+          {
+            key: "managed-clusters",
+            term: <FormattedMessage {...messages.managedClustersSummary} />,
+            description: <SummaryInventoryValue metric={managedClusters} />,
+          },
+          {
+            key: "managed-clusters-created-last-30-days",
+            term: (
+              <FormattedMessage {...messages.managedClustersCreatedLast30Days} />
+            ),
+            description:
+              managedClusters?.createdLast30Days !== undefined ? (
+                <SummaryMetricValue
+                  metric={{
+                    id: "managed-clusters-created-last-30-days",
+                    value: managedClusters.createdLast30Days,
+                  }}
+                />
+              ) : (
+                <SummaryUnavailableValue />
+              ),
+          },
+          {
+            key: "managed-databases",
+            term: <FormattedMessage {...messages.managedDatabasesSummary} />,
+            description: <SummaryInventoryValue metric={managedDatabases} />,
+          },
+        ]}
+      />
     </WidgetContent>
   );
 }
