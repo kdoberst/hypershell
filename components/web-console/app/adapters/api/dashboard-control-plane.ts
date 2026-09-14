@@ -58,6 +58,20 @@ interface GatewayProvisionDurationResponse {
   p95_seconds: number;
 }
 
+interface GatewayProvisionHourlySuccessRate {
+  failure_count: number;
+  hour: string;
+  success_count: number;
+  success_rate_percent: number;
+}
+
+interface GatewayProvisionOutcomesResponse {
+  failure_count_24h: number;
+  hourly_success_rate: GatewayProvisionHourlySuccessRate[];
+  success_count_24h: number;
+  success_rate_percent: number | null;
+}
+
 interface GatewaySandboxesResponse {
   active_sandboxes: number;
 }
@@ -221,6 +235,56 @@ function formatProvisionMinutesFromSeconds(seconds: number): string {
   return (seconds / secondsPerMinute).toFixed(2);
 }
 
+function formatSuccessRatePercent(value: number): string {
+  return value.toFixed(1);
+}
+
+async function fetchGatewayProvisionOutcomesMetric(
+  signal?: AbortSignal,
+): Promise<OperationalMetric | undefined> {
+  try {
+    const response = await fetch("/api/metrics/gateway-provision-outcomes", {
+      credentials: "same-origin",
+      signal,
+    });
+    if (!response.ok) {
+      return undefined;
+    }
+
+    const body = (await response.json()) as GatewayProvisionOutcomesResponse;
+    if (body.success_rate_percent === null) {
+      return undefined;
+    }
+
+    const successRatePercent = formatSuccessRatePercent(
+      body.success_rate_percent,
+    );
+    const hourlyPoints = body.hourly_success_rate.map((point) => ({
+      label: point.hour,
+      value: point.success_rate_percent,
+    }));
+
+    return {
+      id: "provision-reliability",
+      provisionOutcomes: {
+        failureCount24h: String(body.failure_count_24h),
+        successCount24h: String(body.success_count_24h),
+        successRatePercent,
+      },
+      ...(hourlyPoints.length >= 2
+        ? {
+            successRateTrend: {
+              points: hourlyPoints,
+            },
+          }
+        : {}),
+      value: successRatePercent,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 async function fetchGatewayProvisionDurationMetric(
   signal?: AbortSignal,
 ): Promise<OperationalMetric | undefined> {
@@ -323,11 +387,15 @@ async function fetchGatewayPrometheusMetrics(
 
   const metrics: OperationalMetric[] = [gatewayMetric, sandboxMetric];
 
-  const provisionTimeMetric = await fetchGatewayProvisionDurationMetric(
-    context.signal,
-  );
+  const [provisionTimeMetric, provisionReliabilityMetric] = await Promise.all([
+    fetchGatewayProvisionDurationMetric(context.signal),
+    fetchGatewayProvisionOutcomesMetric(context.signal),
+  ]);
   if (provisionTimeMetric !== undefined) {
     metrics.push(provisionTimeMetric);
+  }
+  if (provisionReliabilityMetric !== undefined) {
+    metrics.push(provisionReliabilityMetric);
   }
 
   return metrics;

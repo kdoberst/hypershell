@@ -346,6 +346,58 @@ export const messages = defineMessages({
     defaultMessage: "Gateway provision time",
     description: "Title for the gateway provision time dashboard widget.",
   },
+  provisionReliabilityAriaDesc: {
+    id: "app.dashboard.provisionReliability.ariaDesc",
+    defaultMessage: "Gateway provision success and failure counts",
+    description:
+      "Accessible description for the provision reliability donut chart.",
+  },
+  provisionReliabilityChartTitle: {
+    id: "app.dashboard.provisionReliability.chartTitle",
+    defaultMessage: "Gateway provision reliability chart",
+    description:
+      "Accessible title for the provision reliability donut chart.",
+  },
+  provisionReliabilityFailures: {
+    id: "app.dashboard.provisionReliability.failures",
+    defaultMessage: "Failures",
+    description: "Legend label for failed gateway provisions.",
+  },
+  provisionReliabilityHourlySuccessRate: {
+    id: "app.dashboard.provisionReliability.hourlySuccessRate",
+    defaultMessage: "Hourly success rate",
+    description:
+      "Title for the hourly provision success-rate sparkline in the provision reliability widget.",
+  },
+  provisionReliabilityLast24Hours: {
+    id: "app.dashboard.provisionReliability.last24Hours",
+    defaultMessage: "Last 24 hours",
+    description:
+      "Caption documenting the rolling 24-hour provision reliability lookback window.",
+  },
+  provisionReliabilityRate: {
+    id: "app.dashboard.provisionReliability.rate",
+    defaultMessage: "{rate}%",
+    description:
+      "Center title for the provision reliability donut showing the 24-hour success rate.",
+  },
+  provisionReliabilitySuccesses: {
+    id: "app.dashboard.provisionReliability.successes",
+    defaultMessage: "Successes",
+    description: "Legend label for successful gateway provisions.",
+  },
+  provisionReliabilityWidget: {
+    id: "app.dashboard.widget.provisionReliability",
+    defaultMessage: "Gateway provision reliability",
+    description:
+      "Title for the gateway provision reliability dashboard widget.",
+  },
+  provisionSuccessRate24h: {
+    id: "app.dashboard.summary.provisionSuccessRate24h",
+    defaultMessage: "Success rate (24h)",
+    description:
+      "Summary label for the rolling 24-hour gateway provision success rate.",
+  },
   refresh: {
     id: "app.dashboard.refresh",
     defaultMessage: "Refresh dashboard metrics",

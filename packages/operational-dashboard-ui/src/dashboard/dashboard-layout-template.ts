@@ -25,22 +25,33 @@ export const REGISTERED_USERS_WIDGET_HEIGHT = USAGE_SUMMARY_WIDGET_HEIGHT + 2;
 /** Gateway status height in the platform adoption right column. */
 export const ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT =
   REGISTERED_USERS_WIDGET_HEIGHT - METRIC_ROW_STEP;
-/** One row taller than usage summary; fits exception status rows on pods and nodes. */
-export const SYSTEM_SUMMARY_WIDGET_HEIGHT = USAGE_SUMMARY_WIDGET_HEIGHT;
 /** Stats list and P95 note. */
 export const PROVISION_TIME_WIDGET_HEIGHT = METRIC_WIDGET_HEIGHT + 1;
+/** Donut and hourly success-rate sparkline. */
+export const PROVISION_RELIABILITY_WIDGET_HEIGHT =
+  POD_CAPACITY_WIDGET_HEIGHT + 2;
+/** Height of the two-row hub cluster grid beside system-summary. */
+export const HUB_CLUSTER_SECTION_HEIGHT =
+  NODE_STATUS_WIDGET_HEIGHT +
+  METRIC_ROW_GAP +
+  Math.max(
+    POD_CAPACITY_WIDGET_HEIGHT,
+    PROVISION_TIME_WIDGET_HEIGHT,
+    PROVISION_RELIABILITY_WIDGET_HEIGHT,
+  );
+/** Spans both hub cluster rows; fits provision duration and success-rate rows. */
+export const SYSTEM_SUMMARY_WIDGET_HEIGHT = HUB_CLUSTER_SECTION_HEIGHT;
 const ADOPTION_SECTION_START_Y = TITLE_ROW_OFFSET;
 /** Grid row for the hub cluster section title. */
 const HUB_CLUSTER_TITLE_Y =
   ADOPTION_SECTION_START_Y + REGISTERED_USERS_WIDGET_HEIGHT + METRIC_ROW_GAP;
 /** Grid row where hub-cluster capacity widgets begin (below hub cluster title). */
 export const HUB_CLUSTER_START_Y = HUB_CLUSTER_TITLE_Y + TITLE_ROW_OFFSET;
+const HUB_CLUSTER_ROW_2_Y =
+  HUB_CLUSTER_START_Y + NODE_STATUS_WIDGET_HEIGHT + METRIC_ROW_GAP;
 /** Grid row for the platform inventory section title. */
 export const PLATFORM_INVENTORY_TITLE_Y =
-  HUB_CLUSTER_START_Y +
-  METRIC_ROW_STEP +
-  NODE_STATUS_WIDGET_HEIGHT +
-  METRIC_ROW_GAP;
+  HUB_CLUSTER_START_Y + HUB_CLUSTER_SECTION_HEIGHT + METRIC_ROW_GAP;
 /** Grid row where the inventory summary widget begins. */
 export const PLATFORM_INVENTORY_START_Y =
   PLATFORM_INVENTORY_TITLE_Y + TITLE_ROW_OFFSET;
@@ -69,6 +80,7 @@ const WIDGET_TITLE_MESSAGES = {
   "gateway-status": messages.gatewayStatusWidget,
   memory: messages.widgetMemory,
   nodes: messages.nodes,
+  "provision-reliability": messages.provisionReliabilityWidget,
   "provision-time": messages.provisionTimeWidget,
   "provisioned-sandboxes": messages.widgetSandboxes,
   cpu: messages.widgetCpu,
@@ -142,7 +154,7 @@ const fourColumnLayout = [
     y: HUB_CLUSTER_START_Y,
   },
   {
-    h: METRIC_WIDGET_HEIGHT,
+    h: NODE_STATUS_WIDGET_HEIGHT,
     i: "memory#1",
     title: "Memory",
     w: 1,
@@ -151,16 +163,7 @@ const fourColumnLayout = [
     y: HUB_CLUSTER_START_Y,
   },
   {
-    h: PROVISION_TIME_WIDGET_HEIGHT,
-    i: "provision-time#1",
-    title: "Provision time",
-    w: 1,
-    widgetType: "provision-time",
-    x: 1,
-    y: HUB_CLUSTER_START_Y + METRIC_ROW_STEP,
-  },
-  {
-    h: METRIC_WIDGET_HEIGHT,
+    h: NODE_STATUS_WIDGET_HEIGHT,
     i: "cpu#1",
     title: "CPU",
     w: 1,
@@ -169,22 +172,40 @@ const fourColumnLayout = [
     y: HUB_CLUSTER_START_Y,
   },
   {
-    h: POD_CAPACITY_WIDGET_HEIGHT,
-    i: "pods#1",
-    title: "Pods",
-    w: 1,
-    widgetType: "pods",
-    x: 3,
-    y: HUB_CLUSTER_START_Y,
-  },
-  {
     h: NODE_STATUS_WIDGET_HEIGHT,
     i: "nodes#1",
     title: "Nodes",
     w: 1,
     widgetType: "nodes",
+    x: 3,
+    y: HUB_CLUSTER_START_Y,
+  },
+  {
+    h: POD_CAPACITY_WIDGET_HEIGHT,
+    i: "pods#1",
+    title: "Pods",
+    w: 1,
+    widgetType: "pods",
+    x: 1,
+    y: HUB_CLUSTER_ROW_2_Y,
+  },
+  {
+    h: PROVISION_TIME_WIDGET_HEIGHT,
+    i: "provision-time#1",
+    title: "Provision time",
+    w: 1,
+    widgetType: "provision-time",
     x: 2,
-    y: HUB_CLUSTER_START_Y + METRIC_ROW_STEP,
+    y: HUB_CLUSTER_ROW_2_Y,
+  },
+  {
+    h: PROVISION_RELIABILITY_WIDGET_HEIGHT,
+    i: "provision-reliability#1",
+    title: "Provision reliability",
+    w: 1,
+    widgetType: "provision-reliability",
+    x: 3,
+    y: HUB_CLUSTER_ROW_2_Y,
   },
   {
     h: TITLE_WIDGET_HEIGHT,
@@ -267,10 +288,11 @@ const mobileLayoutOrder = [
   "section-title#hub-cluster",
   "system-summary",
   "memory",
-  "provision-time",
   "cpu",
-  "pods",
   "nodes",
+  "pods",
+  "provision-time",
+  "provision-reliability",
   "section-title#platform-inventory",
   "inventory-summary",
   "managed-cluster-providers",

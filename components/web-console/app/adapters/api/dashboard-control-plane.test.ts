@@ -30,6 +30,26 @@ const mockGatewayProvisionDurationResponse = {
   p95_seconds: 726,
 };
 
+const mockGatewayProvisionOutcomesResponse = {
+  failure_count_24h: 1,
+  hourly_success_rate: [
+    {
+      failure_count: 1,
+      hour: "2026-08-09T12:00",
+      success_count: 4,
+      success_rate_percent: 80,
+    },
+    {
+      failure_count: 0,
+      hour: "2026-08-09T13:00",
+      success_count: 5,
+      success_rate_percent: 100,
+    },
+  ],
+  success_count_24h: 9,
+  success_rate_percent: 90,
+};
+
 const defaultGatewayPhaseCounts = {
   Running: 100,
   Provisioning: 50,
@@ -63,7 +83,9 @@ interface RegisteredUsersMockResponse {
 interface DashboardMetricsMockOptions {
   activeSandboxes?: number;
   omitProvisionDuration?: boolean;
+  omitProvisionOutcomes?: boolean;
   platformInventory?: PlatformInventoryMetricsResponse;
+  provisionOutcomes?: typeof mockGatewayProvisionOutcomesResponse;
   registeredUsers?: RegisteredUsersMockResponse;
 }
 
@@ -155,6 +177,21 @@ function mockClusterMetricsResponses(
         ok: true,
       });
     }
+    if (url === "/api/metrics/gateway-provision-outcomes") {
+      if (options.omitProvisionOutcomes) {
+        return Promise.resolve({
+          ok: false,
+          status: 502,
+        });
+      }
+      return Promise.resolve({
+        json: () =>
+          Promise.resolve(
+            options.provisionOutcomes ?? mockGatewayProvisionOutcomesResponse,
+          ),
+        ok: true,
+      });
+    }
     return Promise.reject(new Error(`unexpected fetch url: ${url}`));
   });
 }
@@ -196,6 +233,21 @@ function resolveStandardPrometheusSupportRoutes(
     }
     return Promise.resolve({
       json: () => Promise.resolve(mockGatewayProvisionDurationResponse),
+      ok: true,
+    });
+  }
+  if (url === "/api/metrics/gateway-provision-outcomes") {
+    if (options.omitProvisionOutcomes) {
+      return Promise.resolve({
+        ok: false,
+        status: 502,
+      });
+    }
+    return Promise.resolve({
+      json: () =>
+        Promise.resolve(
+          options.provisionOutcomes ?? mockGatewayProvisionOutcomesResponse,
+        ),
       ok: true,
     });
   }
@@ -246,6 +298,9 @@ describe("createDashboardControlPlaneAdapter", () => {
     const nodesMetric = metrics.metrics.find((metric) => metric.id === "nodes");
     const provisionTimeMetric = metrics.metrics.find(
       (metric) => metric.id === "provision-time",
+    );
+    const provisionReliabilityMetric = metrics.metrics.find(
+      (metric) => metric.id === "provision-reliability",
     );
 
     expect(gatewaysMetric?.value).toBe("150");
@@ -302,6 +357,21 @@ describe("createDashboardControlPlaneAdapter", () => {
       },
       unit: "minutes",
       value: "5.25",
+    });
+    expect(provisionReliabilityMetric).toEqual({
+      id: "provision-reliability",
+      provisionOutcomes: {
+        failureCount24h: "1",
+        successCount24h: "9",
+        successRatePercent: "90.0",
+      },
+      successRateTrend: {
+        points: [
+          { label: "2026-08-09T12:00", value: 80 },
+          { label: "2026-08-09T13:00", value: 100 },
+        ],
+      },
+      value: "90.0",
     });
     expect(fetchMock).toHaveBeenCalledWith("/api/metrics/cluster-memory", {
       credentials: "same-origin",
@@ -392,6 +462,51 @@ describe("createDashboardControlPlaneAdapter", () => {
     });
   });
 
+  it("maps gateway provision outcomes into provision reliability", async () => {
+    mockClusterMetricsResponses(1024 ** 3, 512 * 1024 ** 2);
+
+    const metrics = await adapter.getOperationalMetrics(context);
+    const provisionReliabilityMetric = metrics.metrics.find(
+      (metric) => metric.id === "provision-reliability",
+    );
+
+    expect(provisionReliabilityMetric).toEqual({
+      id: "provision-reliability",
+      provisionOutcomes: {
+        failureCount24h: "1",
+        successCount24h: "9",
+        successRatePercent: "90.0",
+      },
+      successRateTrend: {
+        points: [
+          { label: "2026-08-09T12:00", value: 80 },
+          { label: "2026-08-09T13:00", value: 100 },
+        ],
+      },
+      value: "90.0",
+    });
+  });
+
+  it("omits provision reliability when success rate is null", async () => {
+    mockClusterMetricsResponses(1024 ** 3, 512 * 1024 ** 2, undefined, {
+      provisionOutcomes: {
+        failure_count_24h: 0,
+        hourly_success_rate: [],
+        success_count_24h: 0,
+        success_rate_percent: null,
+      },
+    });
+
+    const metrics = await adapter.getOperationalMetrics(context);
+
+    expect(
+      metrics.metrics.find((metric) => metric.id === "provision-reliability"),
+    ).toBeUndefined();
+    expect(
+      metrics.metrics.find((metric) => metric.id === "provision-time"),
+    ).toBeDefined();
+  });
+
   it("omits provision time when the BFF provision duration route is unavailable", async () => {
     mockClusterMetricsResponses(
       1024 ** 3,
@@ -411,6 +526,9 @@ describe("createDashboardControlPlaneAdapter", () => {
     );
 
     expect(provisionTimeMetric).toBeUndefined();
+    expect(
+      metrics.metrics.find((metric) => metric.id === "provision-reliability"),
+    ).toBeDefined();
     expect(memoryMetric).toEqual({
       id: "memory",
       total: "1",
@@ -419,6 +537,26 @@ describe("createDashboardControlPlaneAdapter", () => {
     });
     expect(
       metrics.metrics.find((metric) => metric.id === "provisioned-gateways"),
+    ).toBeDefined();
+  });
+
+  it("omits provision reliability when the BFF provision outcomes route is unavailable", async () => {
+    mockClusterMetricsResponses(
+      1024 ** 3,
+      512 * 1024 ** 2,
+      defaultGatewayPhaseCounts,
+      {
+        omitProvisionOutcomes: true,
+      },
+    );
+
+    const metrics = await adapter.getOperationalMetrics(context);
+
+    expect(
+      metrics.metrics.find((metric) => metric.id === "provision-reliability"),
+    ).toBeUndefined();
+    expect(
+      metrics.metrics.find((metric) => metric.id === "provision-time"),
     ).toBeDefined();
   });
 

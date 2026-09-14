@@ -219,6 +219,34 @@
     "defaultMessage": "Gateway provision duration statistics",
     "description": "Accessible label for the provision time statistics description list."
   },
+  "app.dashboard.provisionReliability.ariaDesc": {
+    "defaultMessage": "Gateway provision success and failure counts",
+    "description": "Accessible description for the provision reliability donut chart."
+  },
+  "app.dashboard.provisionReliability.chartTitle": {
+    "defaultMessage": "Gateway provision reliability chart",
+    "description": "Accessible title for the provision reliability donut chart."
+  },
+  "app.dashboard.provisionReliability.failures": {
+    "defaultMessage": "Failures",
+    "description": "Legend label for failed gateway provisions."
+  },
+  "app.dashboard.provisionReliability.hourlySuccessRate": {
+    "defaultMessage": "Hourly success rate",
+    "description": "Title for the hourly provision success-rate sparkline in the provision reliability widget."
+  },
+  "app.dashboard.provisionReliability.last24Hours": {
+    "defaultMessage": "Last 24 hours",
+    "description": "Caption documenting the rolling 24-hour provision reliability lookback window."
+  },
+  "app.dashboard.provisionReliability.rate": {
+    "defaultMessage": "{rate}%",
+    "description": "Center title for the provision reliability donut showing the 24-hour success rate."
+  },
+  "app.dashboard.provisionReliability.successes": {
+    "defaultMessage": "Successes",
+    "description": "Legend label for successful gateway provisions."
+  },
   "app.dashboard.refresh": {
     "defaultMessage": "Refresh dashboard metrics",
     "description": "Accessible label for refreshing operational dashboard metrics."
@@ -326,6 +354,10 @@
   "app.dashboard.summary.provisionTimeP95": {
     "defaultMessage": "Provision time (P95)",
     "description": "Deprecated summary label retained for locale extraction."
+  },
+  "app.dashboard.summary.provisionSuccessRate24h": {
+    "defaultMessage": "Success rate (24h)",
+    "description": "Summary label for the rolling 24-hour gateway provision success rate."
   },
   "app.dashboard.summary.registeredUsers": {
     "defaultMessage": "Users",
@@ -446,6 +478,10 @@
   "app.dashboard.widget.provisionTime": {
     "defaultMessage": "Gateway provision time",
     "description": "Title for the gateway provision time dashboard widget."
+  },
+  "app.dashboard.widget.provisionReliability": {
+    "defaultMessage": "Gateway provision reliability",
+    "description": "Title for the gateway provision reliability dashboard widget."
   },
   "app.dashboard.widget.provisionedGateways": {
     "defaultMessage": "Provisioned gateways",

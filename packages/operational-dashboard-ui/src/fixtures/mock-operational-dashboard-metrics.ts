@@ -99,6 +99,21 @@ export const mockOperationalDashboardMetrics: OperationalDashboardMetrics =
         value: "5.25",
       }),
       Object.freeze({
+        id: "provision-reliability",
+        provisionOutcomes: Object.freeze({
+          failureCount24h: "1",
+          successCount24h: "9",
+          successRatePercent: "90.0",
+        }),
+        successRateTrend: Object.freeze({
+          points: Object.freeze([
+            Object.freeze({ label: "2026-08-09T12:00", value: 80 }),
+            Object.freeze({ label: "2026-08-09T13:00", value: 100 }),
+          ]),
+        }),
+        value: "90.0",
+      }),
+      Object.freeze({
         createdLast30Days: "2",
         id: "managed-clusters",
         inventoryProviders: Object.freeze({

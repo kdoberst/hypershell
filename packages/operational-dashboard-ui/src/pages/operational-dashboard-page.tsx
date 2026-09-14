@@ -16,6 +16,7 @@ import {
   Title,
 } from "@patternfly/react-core";
 import {
+  CheckCircleIcon,
   ClusterIcon,
   CubesIcon,
   DatabaseIcon,
@@ -47,6 +48,7 @@ import {
   INVENTORY_SUMMARY_WIDGET_HEIGHT,
   localizeDashboardLayoutTemplate,
   NODE_STATUS_WIDGET_HEIGHT,
+  PROVISION_RELIABILITY_WIDGET_HEIGHT,
   PROVISION_TIME_WIDGET_HEIGHT,
   REGISTERED_USERS_WIDGET_HEIGHT,
   SECTION_TITLE_WIDGET_TYPE,
@@ -73,6 +75,7 @@ import {
   MetricCard,
   NodeStatusCard,
   PodCapacityCard,
+  ProvisionReliabilityCard,
   ProvisionTimeCard,
   SystemSummaryCard,
   SectionTitleCard,
@@ -83,7 +86,7 @@ import { useGetMetricsData } from "./get-metrics-data";
 
 const baseTemplate = defaultDashboardLayoutTemplate;
 
-const LAYOUT_STORAGE_KEY = "hypershell.operational-dashboard.layout.v30";
+const LAYOUT_STORAGE_KEY = "hypershell.operational-dashboard.layout.v35";
 const CUSTOM_COLUMNS: Record<Variants, number> = {
   xl: 4,
   lg: 4,
@@ -183,6 +186,7 @@ function createWidgetMapping(
       | "node-status"
       | "pod-capacity"
       | "provision-time"
+      | "provision-reliability"
       | "inventory-providers"
       | "inventory-regions"
       | "inventory-status"
@@ -228,6 +232,10 @@ function createWidgetMapping(
 
     if (metricType === "provision-time") {
       return <ProvisionTimeCard metric={metric} />;
+    }
+
+    if (metricType === "provision-reliability") {
+      return <ProvisionReliabilityCard metric={metric} />;
     }
 
     if (metricType === "inventory-status") {
@@ -361,6 +369,25 @@ function createWidgetMapping(
           "provision-time",
         ),
     },
+    "provision-reliability": {
+      defaults: {
+        h: PROVISION_RELIABILITY_WIDGET_HEIGHT,
+        maxH: PROVISION_RELIABILITY_WIDGET_HEIGHT + 2,
+        minH: METRIC_WIDGET_DEFAULTS.minH,
+        w: 1,
+      },
+      config: {
+        icon: <CheckCircleIcon />,
+        title: intl.formatMessage(messages.provisionReliabilityWidget),
+      },
+      renderWidget: () =>
+        renderMetric(
+          "provision-reliability",
+          "",
+          messages.provisionReliabilityWidget,
+          "provision-reliability",
+        ),
+    },
     "provisioned-sandboxes": {
       defaults: METRIC_WIDGET_DEFAULTS,
       config: {
@@ -376,7 +403,12 @@ function createWidgetMapping(
         ),
     },
     cpu: {
-      defaults: METRIC_WIDGET_DEFAULTS,
+      defaults: {
+        h: NODE_STATUS_WIDGET_HEIGHT,
+        maxH: NODE_STATUS_WIDGET_HEIGHT + 2,
+        minH: METRIC_WIDGET_DEFAULTS.minH,
+        w: 1,
+      },
       config: {
         icon: <MicrochipIcon />,
         title: intl.formatMessage(messages.widgetCpu),
@@ -385,7 +417,12 @@ function createWidgetMapping(
         renderMetric("cpu", "", messages.widgetCpu, "utilization"),
     },
     memory: {
-      defaults: METRIC_WIDGET_DEFAULTS,
+      defaults: {
+        h: NODE_STATUS_WIDGET_HEIGHT,
+        maxH: NODE_STATUS_WIDGET_HEIGHT + 2,
+        minH: METRIC_WIDGET_DEFAULTS.minH,
+        w: 1,
+      },
       config: {
         icon: <MemoryIcon />,
         title: intl.formatMessage(messages.widgetMemory),

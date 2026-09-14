@@ -16,6 +16,7 @@ export const DASHBOARD_METRIC_SOURCE_METRIC_IDS: Readonly<
     "provisioned-gateways",
     "provisioned-sandboxes",
     "provision-time",
+    "provision-reliability",
   ],
   "registered-users": ["registered-users"],
   "platform-inventory": ["managed-clusters", "managed-databases"],
