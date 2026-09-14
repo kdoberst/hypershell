@@ -24,7 +24,6 @@ import {
 type DashboardApiFactory = (correlationId: string) => SDKClient;
 
 const gibibyteDivisor = 1024 ** 3;
-const secondsPerMinute = 60;
 
 interface ClusterMemoryResponse {
   available_bytes: number;
@@ -235,8 +234,8 @@ async function fetchClusterNodesMetric(
   };
 }
 
-function formatProvisionMinutesFromSeconds(seconds: number): string {
-  return (seconds / secondsPerMinute).toFixed(2);
+function formatProvisionSeconds(seconds: number): string {
+  return seconds.toFixed(2);
 }
 
 function formatSuccessRatePercent(value: number): string {
@@ -302,9 +301,9 @@ async function fetchGatewayProvisionDurationMetric(
     }
 
     const body = (await response.json()) as GatewayProvisionDurationResponse;
-    const mean = formatProvisionMinutesFromSeconds(body.mean_seconds);
-    const p50 = formatProvisionMinutesFromSeconds(body.p50_seconds);
-    const p95 = formatProvisionMinutesFromSeconds(body.p95_seconds);
+    const mean = formatProvisionSeconds(body.mean_seconds);
+    const p50 = formatProvisionSeconds(body.p50_seconds);
+    const p95 = formatProvisionSeconds(body.p95_seconds);
 
     return {
       id: "provision-time",
@@ -313,7 +312,7 @@ async function fetchGatewayProvisionDurationMetric(
         p50,
         p95,
       },
-      unit: "minutes",
+      unit: "sec",
       value: mean,
     };
   } catch {
