@@ -160,6 +160,8 @@ The BFF route SHALL query Prometheus for `hypershell_gateways_active_sandboxes_t
 
 The adapter SHALL emit a `provisioned-sandboxes` metric whose `value` is the stringified `active_sandboxes` count from the BFF response. The value SHALL NOT be a non-finite number.
 
+When BFF `hourly_active_sandboxes` and `daily_active_sandboxes` are present, the adapter SHALL also emit optional `hourlyTrend` and `trend` per `platform/gateway-sandbox-active-trends.spec.md` GSAT-06. When a historical field is absent, the adapter SHALL omit the corresponding trend field only.
+
 The `provisioned-sandboxes` metric SHALL remain connected for the `usage-summary` sandboxes row (OP-DASH-13). The standalone `provisioned-sandboxes` grid widget is retired from the default layout and widget catalog (OP-DASH-11, OP-DASH-25).
 
 A non-success BFF response for gateway sandboxes SHALL fail the entire `gateway-metrics` source (including `provisioned-gateways`, `provision-time`, and `provision-reliability`). Access control is enforced at the BFF route (dashboard-operator roles per OP-DASH-04).
@@ -262,13 +264,13 @@ Version 1 of the operational dashboard SHALL distinguish **connected** metrics (
 
 | Metric ID | Connected in v1 | Source when connected |
 | --- | --- | --- |
-| `provisioned-gateways` | Yes | BFF `GET /api/metrics/gateways` (Prometheus); OP-DASH-23, OP-DASH-07 |
-| `provisioned-sandboxes` | Yes | BFF `GET /api/metrics/gateway-sandboxes` (Prometheus); OP-DASH-06 |
+| `provisioned-gateways` | Yes | BFF `GET /api/metrics/gateways` (Prometheus); OP-DASH-23, OP-DASH-07; optional 7-day fleet-total `trend` per `platform/gateway-fleet-total-trend.spec.md` |
+| `provisioned-sandboxes` | Yes | BFF `GET /api/metrics/gateway-sandboxes` (Prometheus); OP-DASH-06; optional 24-hour hourly and 7-day daily `hourlyTrend` / `trend` per `platform/gateway-sandbox-active-trends.spec.md` |
 | `registered-users` | Yes | BFF `GET /api/metrics/registered-users` (Prometheus); adoption totals, added counts, unique-login rollups, and daily `trend` per `platform/registered-users.spec.md` |
-| `memory` | Yes | BFF `GET /api/metrics/cluster-memory` (Prometheus node-exporter); see `platform/cluster-memory.spec.md` |
+| `memory` | Yes | BFF `GET /api/metrics/cluster-memory` (Prometheus node-exporter); see `platform/cluster-memory.spec.md`; optional 7-day used GiB `trend` per `platform/hub-cluster-utilization-trends.spec.md` |
 | `nodes` | Yes | BFF `GET /api/metrics/cluster-nodes` (Prometheus kube-state-metrics); see `platform/cluster-nodes.spec.md` |
-| `cpu` | Yes | BFF `GET /api/metrics/cluster-cpu` (Prometheus node-exporter); see `platform/cluster-cpu.spec.md` |
-| `pods` | Yes | BFF `GET /api/metrics/cluster-pods` (Prometheus kube-state-metrics); see `platform/cluster-pods.spec.md` |
+| `cpu` | Yes | BFF `GET /api/metrics/cluster-cpu` (Prometheus node-exporter); see `platform/cluster-cpu.spec.md`; optional 7-day used cores `trend` per `platform/hub-cluster-utilization-trends.spec.md` |
+| `pods` | Yes | BFF `GET /api/metrics/cluster-pods` (Prometheus kube-state-metrics); see `platform/cluster-pods.spec.md`; optional 7-day used pods `trend` per `platform/hub-cluster-utilization-trends.spec.md` |
 | `provision-time` | Yes | BFF `GET /api/metrics/gateway-provision-duration` (Prometheus control-plane histogram); see `platform/gateway-provision-time.spec.md` |
 | `provision-reliability` | Yes | BFF `GET /api/metrics/gateway-provision-outcomes` (Prometheus control-plane counter); see `platform/gateway-provision-outcomes.spec.md` |
 | `managed-clusters` | Yes | BFF `GET /api/metrics/platform-inventory` (Prometheus); see `platform/platform-inventory.spec.md` |
@@ -279,7 +281,7 @@ Widgets for placeholder metrics SHALL remain in the default layout and in the ad
 
 Summary rows (`usage-summary`, `system-summary`) that reference a missing metric SHALL render the same localized metric-unavailable message in place of the value instead of omitting the row or showing a blank cell.
 
-Historical trend data (`OperationalMetric.trend`) is loaded for `registered-users` (daily unique logins per `platform/registered-users.spec.md`). The `provision-reliability` widget MAY include `OperationalMetric.successRateTrend` from hourly success-rate buckets in the provision-outcomes BFF response. Utilization capacity fields (`unit`, `total`) remain point-in-time only for cluster metrics in v1. Widgets SHALL omit trend sparklines when `trend.points` or `successRateTrend.points` is absent or has fewer than two points.
+Historical trend data (`OperationalMetric.trend`) is loaded for `registered-users` (30 UTC calendar days of daily unique logins per `platform/registered-users.spec.md`), for `provisioned-gateways` (7 UTC calendar days of daily fleet gateway totals per `platform/gateway-fleet-total-trend.spec.md`), for `provisioned-sandboxes` (7 UTC calendar days of daily fleet active sandbox totals per `platform/gateway-sandbox-active-trends.spec.md`), and for hub-cluster `memory`, `cpu`, and `pods` (7 UTC calendar days of daily **used** amounts per `platform/hub-cluster-utilization-trends.spec.md`). The `provisioned-sandboxes` metric MAY also include `OperationalMetric.hourlyTrend` (24-hour hourly active sandbox totals per `platform/gateway-sandbox-active-trends.spec.md`). The `provision-reliability` widget MAY include `OperationalMetric.successRateTrend` from hourly success-rate buckets in the provision-outcomes BFF response. Widgets and summary rows SHALL omit trend sparklines when the relevant trend field is absent or has fewer than two points.
 
 The package SHALL maintain `DATA_SOURCES.md` documenting connected vs placeholder metrics and the adapter update procedure.
 
@@ -520,7 +522,7 @@ The chart SHALL:
 
 When `status` is absent or all bucket counts are zero, the chart area SHALL render nothing (the widget shell remains).
 
-If the metric includes `trend` data, a `TrendSparklineChart` SHALL render below the donut; otherwise the sparkline SHALL be omitted.
+If the metric includes `trend` data, a `TrendSparklineChart` SHALL render below the donut with caption **Last 7 days** (`platform/gateway-fleet-total-trend.spec.md` GFT-06); otherwise the sparkline SHALL be omitted.
 
 #### Scenario: Degraded and failed counts appear in usage summary
 
@@ -588,14 +590,18 @@ When `podPhases` is absent, `PodCapacityChart` SHALL render nothing while its wi
 
 **Utilization widgets** (`cpu`, `memory`) SHALL render `UtilizationChart` when the metric includes both `unit` and `total`. Utilization percentage SHALL be `round((value / total) * 100)`. Status icons SHALL use thresholds: warning at `>= 60%`, danger at `>= 90%`.
 
-The `pods` widget SHALL use `PodCapacityChart` (OP-DASH-17), not `UtilizationChart`. The `system-summary` pods row SHALL continue to show utilization percentage from the same `pods` metric and SHALL show a failed pod count when `podPhases.failed` is non-zero.
+When `trend.points` contains at least two entries, utilization widgets SHALL render a `TrendSparklineChart` below the utilization chart with caption **Last 7 days** (`platform/hub-cluster-utilization-trends.spec.md` HCUT-08).
+
+The `pods` widget SHALL use `PodCapacityChart` (OP-DASH-17), not `UtilizationChart`. When `pods.trend.points` contains at least two entries, the pods widget SHALL render a `TrendSparklineChart` below the capacity donut with caption **Last 7 days** (HCUT-08). The `system-summary` pods row SHALL continue to show utilization percentage from the same `pods` metric and SHALL show a failed pod count when `podPhases.failed` is non-zero.
 
 **Summary widgets:**
 
-- `usage-summary` - horizontal `DescriptionList` for users (total registered count with optional unique-login trend arrow per `platform/registered-users.spec.md` RU-13), gateways (with exception status counts), and sandboxes
+- `usage-summary` - horizontal `DescriptionList` for users (total registered count with optional unique-login trend arrow per `platform/registered-users.spec.md` RU-13), gateways (with exception status counts and optional fleet-total trend arrow per `platform/gateway-fleet-total-trend.spec.md` GFT-07), and sandboxes (with optional hourly and daily active-sandbox sparklines and trend arrow per `platform/gateway-sandbox-active-trends.spec.md` GSAT-07)
 - `system-summary` - horizontal `DescriptionList` for memory, CPU, pods (with failed pod count when `podPhases.failed` is non-zero), nodes (with exception status counts when `status.failed` is non-zero), provision duration (average, P50, and P95 rows when `provisionDuration` is present on the `provision-time` metric; see `platform/gateway-provision-time.spec.md` GPT-05), and provision success rate (24h row when `provisionOutcomes` is present on the `provision-reliability` metric; see `platform/gateway-provision-outcomes.spec.md` GPO-05)
 
-Trend direction indicators in summary rows SHALL appear only when `getMetricTrendChange` detects at least a 5% change between the first and last trend point.
+Trend direction indicators in summary rows SHALL appear only when `getMetricTrendChange` detects at least a 5% change between the first and last trend point. The sandboxes row SHALL prefer `hourlyTrend` over `trend` when both qualify (GSAT-07).
+
+When `provisioned-sandboxes.hourlyTrend.points` contains at least two entries, the usage summary sandboxes row SHALL render a `TrendSparklineChart` with caption **Last 24 hours** below the count. When `provisioned-sandboxes.trend.points` contains at least two entries, the row SHALL render a second `TrendSparklineChart` with caption **Last 7 days** below the hourly sparkline when present, or below the count when hourly trend is absent (GSAT-07).
 
 #### Scenario: Utilization widget without capacity fields
 
@@ -842,7 +848,7 @@ The widget SHALL load from the independent `gateway-release-distribution` metric
 **Retired sandboxes widget:**
 
 - The standalone `provisioned-sandboxes` grid widget SHALL be removed from `defaultDashboardLayoutTemplate` and from the add-widgets catalog
-- `provisioned-sandboxes` SHALL remain a connected metric for the `usage-summary` sandboxes row (OP-DASH-06, OP-DASH-13)
+- `provisioned-sandboxes` SHALL remain a connected metric for the `usage-summary` sandboxes row (OP-DASH-06, OP-DASH-13), including optional hourly and daily trend sparklines (GSAT-07)
 - `stripRemovedWidgetTypes` SHALL remove saved `provisioned-sandboxes` tiles on load (OP-DASH-11)
 
 `localizeDashboardLayoutTemplate` SHALL resolve `gateway-releases#1` through `WIDGET_TITLE_MESSAGE_BY_TYPE`. Partial-failure warnings SHALL label the source through `app.dashboard.metricSource.gatewayReleaseDistribution` (**Gateway releases**).
