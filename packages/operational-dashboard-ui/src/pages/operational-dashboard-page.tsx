@@ -44,11 +44,11 @@ import type { OperationalDashboardMetrics } from "../application/dashboard-types
 import type { DashboardProbe } from "../application/dashboard-probes";
 import { noopDashboardProbePublisher } from "../application/dashboard-probes";
 import {
+  ADOPTION_GATEWAY_RELEASES_WIDGET_HEIGHT,
   ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT,
   ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT,
   defaultDashboardLayoutTemplate,
   DASHBOARD_COLUMN_COUNT,
-  GATEWAY_RELEASES_WIDGET_HEIGHT,
   INVENTORY_SUMMARY_WIDGET_HEIGHT,
   localizeDashboardLayoutTemplate,
   NODE_STATUS_WIDGET_HEIGHT,
@@ -94,7 +94,7 @@ import { useGetMetricsData } from "./get-metrics-data";
 
 const baseTemplate = defaultDashboardLayoutTemplate;
 
-const LAYOUT_STORAGE_KEY = "hypershell.operational-dashboard.layout.v39";
+const LAYOUT_STORAGE_KEY = "hypershell.operational-dashboard.layout.v40";
 const CUSTOM_COLUMNS: Record<Variants, number> = {
   xl: 4,
   lg: 4,
@@ -376,7 +376,7 @@ function createWidgetMapping(
         h: ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT,
         maxH: ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT + 2,
         minH: METRIC_WIDGET_DEFAULTS.minH,
-        w: 1,
+        w: 2,
       },
       config: {
         icon: <ContainerNodeIcon />,
@@ -392,8 +392,8 @@ function createWidgetMapping(
     },
     "gateway-releases": {
       defaults: {
-        h: GATEWAY_RELEASES_WIDGET_HEIGHT,
-        maxH: GATEWAY_RELEASES_WIDGET_HEIGHT + 2,
+        h: ADOPTION_GATEWAY_RELEASES_WIDGET_HEIGHT,
+        maxH: ADOPTION_GATEWAY_RELEASES_WIDGET_HEIGHT + 2,
         minH: METRIC_WIDGET_DEFAULTS.minH,
         w: 1,
       },

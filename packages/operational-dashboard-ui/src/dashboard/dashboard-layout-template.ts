@@ -24,35 +24,27 @@ export const USAGE_SUMMARY_WIDGET_HEIGHT = BASE_SUMMARY_WIDGET_HEIGHT + 1;
 export const GATEWAY_STATUS_WIDGET_HEIGHT = USAGE_SUMMARY_WIDGET_HEIGHT;
 /** Gateway releases stat panel height in the platform adoption right column. */
 export const GATEWAY_RELEASES_WIDGET_HEIGHT = GATEWAY_STATUS_WIDGET_HEIGHT;
-/** Taller widget for the Users adoption card (stat grid and sparkline). */
-export const REGISTERED_USERS_WIDGET_HEIGHT = USAGE_SUMMARY_WIDGET_HEIGHT + 2;
-/** Gateway status height in the platform adoption right column. */
+/** Shared height for Users and Gateways on platform adoption row 1. */
+export const ADOPTION_TOP_ROW_WIDGET_HEIGHT = USAGE_SUMMARY_WIDGET_HEIGHT + 2;
+/** Users adoption card (stat grid and sparkline) on platform adoption row 1. */
+export const REGISTERED_USERS_WIDGET_HEIGHT = ADOPTION_TOP_ROW_WIDGET_HEIGHT;
+/** Gateway status on platform adoption row 1, aligned with Users. */
 export const ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT =
-  REGISTERED_USERS_WIDGET_HEIGHT - METRIC_ROW_STEP + 2;
-/** Sandbox status with hourly and daily sparklines below the total. */
+  ADOPTION_TOP_ROW_WIDGET_HEIGHT;
+/** Sandbox status with hourly and daily sparklines (row 2, columns 1-2). */
 export const ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT =
-  ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT + 2;
+  ADOPTION_TOP_ROW_WIDGET_HEIGHT + 2;
+/** Gateway releases beside sandbox on row 2 (column 3). */
+export const ADOPTION_GATEWAY_RELEASES_WIDGET_HEIGHT =
+  ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT;
 const ADOPTION_SECTION_START_Y = TITLE_ROW_OFFSET;
-/** Grid row where the sandbox status widget begins (below gateway status). */
-export const ADOPTION_SANDBOX_STATUS_Y =
-  ADOPTION_SECTION_START_Y +
-  ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT +
-  METRIC_ROW_GAP;
-/** Grid row where the gateway releases widget begins (below sandbox status). */
-export const ADOPTION_GATEWAY_RELEASES_Y =
-  ADOPTION_SANDBOX_STATUS_Y +
-  ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT +
-  METRIC_ROW_GAP;
-const ADOPTION_RIGHT_COLUMN_HEIGHT =
-  ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT +
+/** Grid row where sandbox status and gateway releases begin (below Users). */
+export const ADOPTION_ROW_2_Y =
+  ADOPTION_SECTION_START_Y + ADOPTION_TOP_ROW_WIDGET_HEIGHT + METRIC_ROW_GAP;
+const ADOPTION_SECTION_HEIGHT =
+  ADOPTION_TOP_ROW_WIDGET_HEIGHT +
   METRIC_ROW_GAP +
-  ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT +
-  METRIC_ROW_GAP +
-  GATEWAY_RELEASES_WIDGET_HEIGHT;
-const ADOPTION_SECTION_HEIGHT = Math.max(
-  REGISTERED_USERS_WIDGET_HEIGHT,
-  ADOPTION_RIGHT_COLUMN_HEIGHT,
-);
+  ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT;
 /** Stats list and P95 note. */
 export const PROVISION_TIME_WIDGET_HEIGHT = METRIC_WIDGET_HEIGHT + 1;
 /** Donut and hourly success-rate sparkline. */
@@ -129,7 +121,7 @@ const fourColumnLayout = [
     y: 0,
   },
   {
-    h: USAGE_SUMMARY_WIDGET_HEIGHT,
+    h: ADOPTION_SECTION_HEIGHT,
     i: "usage-summary#1",
     title: "Usage summary",
     w: 1,
@@ -159,19 +151,19 @@ const fourColumnLayout = [
     h: ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT,
     i: "sandbox-status#1",
     title: "Sandbox status",
-    w: 1,
+    w: 2,
     widgetType: "sandbox-status",
-    x: 3,
-    y: ADOPTION_SANDBOX_STATUS_Y,
+    x: 1,
+    y: ADOPTION_ROW_2_Y,
   },
   {
-    h: GATEWAY_RELEASES_WIDGET_HEIGHT,
+    h: ADOPTION_GATEWAY_RELEASES_WIDGET_HEIGHT,
     i: "gateway-releases#1",
     title: "Gateway releases",
     w: 1,
     widgetType: "gateway-releases",
     x: 3,
-    y: ADOPTION_GATEWAY_RELEASES_Y,
+    y: ADOPTION_ROW_2_Y,
   },
   {
     h: TITLE_WIDGET_HEIGHT,
@@ -320,10 +312,10 @@ function stackMobileY(
 const mobileLayoutOrder = [
   "section-title#platform-adoption",
   "usage-summary",
+  "registered-users",
   "gateway-status",
   "sandbox-status",
   "gateway-releases",
-  "registered-users",
   "section-title#hub-cluster",
   "system-summary",
   "memory",
