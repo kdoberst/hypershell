@@ -17,6 +17,17 @@ export const messages = defineMessages({
       "Live view of gateway fleet health, hub cluster capacity, and platform adoption. Metrics refresh every 15 minutes.",
     description: "Supporting text on the operational dashboard page.",
   },
+  gatewayReleasesSummaryAriaLabel: {
+    id: "app.dashboard.gatewayReleases.summaryAriaLabel",
+    defaultMessage: "Gateways by release",
+    description:
+      "Accessible label for the gateway releases stat panel in the dashboard.",
+  },
+  gatewayReleasesWidget: {
+    id: "app.dashboard.widget.gatewayReleases",
+    defaultMessage: "Gateway releases",
+    description: "Title for the gateway releases dashboard widget.",
+  },
   gateways: {
     id: "app.dashboard.summary.gateways",
     defaultMessage: "Gateways",
@@ -65,25 +76,8 @@ export const messages = defineMessages({
   },
   gatewayStatusWidget: {
     id: "app.dashboard.widget.gatewayStatus",
-    defaultMessage: "Gateway status",
-    description: "Title for the gateway status dashboard widget.",
-  },
-  gatewayReleasesSummaryAriaLabel: {
-    id: "app.dashboard.gatewayReleases.summaryAriaLabel",
-    defaultMessage: "Gateways by release",
-    description:
-      "Accessible label for the gateway releases stat panel in the dashboard.",
-  },
-  gatewayReleasesWidget: {
-    id: "app.dashboard.widget.gatewayReleases",
-    defaultMessage: "Gateway releases",
-    description: "Title for the gateway releases dashboard widget.",
-  },
-  metricSourceGatewayReleaseDistribution: {
-    id: "app.dashboard.metricSource.gatewayReleaseDistribution",
-    defaultMessage: "Gateway releases",
-    description:
-      "Label for the gateway release distribution metric source in partial-load warnings.",
+    defaultMessage: "Gateways",
+    description: "Title for the gateways dashboard widget.",
   },
   inventoryStatusUnknown: {
     id: "app.dashboard.inventoryStatus.unknown",
@@ -204,6 +198,12 @@ export const messages = defineMessages({
     description:
       "Fallback when a dashboard metric value is non-finite or cannot be shown as a number.",
   },
+  metricSourceGatewayReleaseDistribution: {
+    id: "app.dashboard.metricSource.gatewayReleaseDistribution",
+    defaultMessage: "Gateway releases",
+    description:
+      "Label for the gateway release distribution metric source in partial-load warnings.",
+  },
   metricUnavailableBody: {
     id: "app.dashboard.metricUnavailable.body",
     defaultMessage: "This information is not currently available.",
@@ -315,54 +315,6 @@ export const messages = defineMessages({
     defaultMessage: "Provisioned gateways",
     description: "Title for the provisioned gateways dashboard widget.",
   },
-  provisionTime: {
-    id: "app.dashboard.summary.provisionTime",
-    defaultMessage: "Provision time (average)",
-    description: "Summary label for average gateway provision time.",
-  },
-  provisionTimeAverage: {
-    id: "app.dashboard.provisionTime.average",
-    defaultMessage: "Average",
-    description: "Label for average gateway provision duration.",
-  },
-  provisionTimeMedian: {
-    id: "app.dashboard.provisionTime.median",
-    defaultMessage: "Median (P50)",
-    description: "Label for median gateway provision duration.",
-  },
-  provisionTimeP50: {
-    id: "app.dashboard.summary.provisionTimeP50",
-    defaultMessage: "Provision time (P50)",
-    description: "Deprecated summary label retained for locale extraction.",
-  },
-  provisionTimeP95: {
-    id: "app.dashboard.summary.provisionTimeP95",
-    defaultMessage: "Provision time (P95)",
-    description: "Deprecated summary label retained for locale extraction.",
-  },
-  provisionTimeP95Label: {
-    id: "app.dashboard.provisionTime.p95",
-    defaultMessage: "P95",
-    description: "Label for the 95th percentile gateway provision duration.",
-  },
-  provisionTimeP95Note: {
-    id: "app.dashboard.provisionTime.p95Note",
-    defaultMessage:
-      "95% of gateways were provisioned in under {duration} {unit}.",
-    description:
-      "Context note explaining the 95th percentile gateway provision duration.",
-  },
-  provisionTimeStatsAriaLabel: {
-    id: "app.dashboard.provisionTime.statsAriaLabel",
-    defaultMessage: "Gateway provision duration statistics",
-    description:
-      "Accessible label for the provision time statistics description list.",
-  },
-  provisionTimeWidget: {
-    id: "app.dashboard.widget.provisionTime",
-    defaultMessage: "Gateway provision time",
-    description: "Title for the gateway provision time dashboard widget.",
-  },
   provisionReliabilityAriaDesc: {
     id: "app.dashboard.provisionReliability.ariaDesc",
     defaultMessage: "Gateway provision success and failure counts",
@@ -372,8 +324,7 @@ export const messages = defineMessages({
   provisionReliabilityChartTitle: {
     id: "app.dashboard.provisionReliability.chartTitle",
     defaultMessage: "Gateway provision reliability chart",
-    description:
-      "Accessible title for the provision reliability donut chart.",
+    description: "Accessible title for the provision reliability donut chart.",
   },
   provisionReliabilityFailures: {
     id: "app.dashboard.provisionReliability.failures",
@@ -426,6 +377,54 @@ export const messages = defineMessages({
     defaultMessage: "Success rate (lifetime)",
     description:
       "Summary label when provision reliability uses the lifetime duration histogram fallback.",
+  },
+  provisionTime: {
+    id: "app.dashboard.summary.provisionTime",
+    defaultMessage: "Provision time (average)",
+    description: "Summary label for average gateway provision time.",
+  },
+  provisionTimeAverage: {
+    id: "app.dashboard.provisionTime.average",
+    defaultMessage: "Average",
+    description: "Label for average gateway provision duration.",
+  },
+  provisionTimeMedian: {
+    id: "app.dashboard.provisionTime.median",
+    defaultMessage: "Median (P50)",
+    description: "Label for median gateway provision duration.",
+  },
+  provisionTimeP50: {
+    id: "app.dashboard.summary.provisionTimeP50",
+    defaultMessage: "Provision time (P50)",
+    description: "Deprecated summary label retained for locale extraction.",
+  },
+  provisionTimeP95: {
+    id: "app.dashboard.summary.provisionTimeP95",
+    defaultMessage: "Provision time (P95)",
+    description: "Deprecated summary label retained for locale extraction.",
+  },
+  provisionTimeP95Label: {
+    id: "app.dashboard.provisionTime.p95",
+    defaultMessage: "P95",
+    description: "Label for the 95th percentile gateway provision duration.",
+  },
+  provisionTimeP95Note: {
+    id: "app.dashboard.provisionTime.p95Note",
+    defaultMessage:
+      "95% of gateways were provisioned in under {duration} {unit}.",
+    description:
+      "Context note explaining the 95th percentile gateway provision duration.",
+  },
+  provisionTimeStatsAriaLabel: {
+    id: "app.dashboard.provisionTime.statsAriaLabel",
+    defaultMessage: "Gateway provision duration statistics",
+    description:
+      "Accessible label for the provision time statistics description list.",
+  },
+  provisionTimeWidget: {
+    id: "app.dashboard.widget.provisionTime",
+    defaultMessage: "Gateway provision time",
+    description: "Title for the gateway provision time dashboard widget.",
   },
   refresh: {
     id: "app.dashboard.refresh",
@@ -496,6 +495,26 @@ export const messages = defineMessages({
     defaultMessage: "Reset to default",
     description:
       "Label for restoring the operational dashboard default layout.",
+  },
+  sandboxStatusActive: {
+    id: "app.dashboard.sandboxStatus.active",
+    defaultMessage: "Active",
+    description: "Legend label for active sandboxes when no status breakdown exists.",
+  },
+  sandboxStatusAriaDesc: {
+    id: "app.dashboard.sandboxStatus.ariaDesc",
+    defaultMessage: "Active sandboxes across the gateway fleet.",
+    description: "Accessible description for the sandbox status donut chart.",
+  },
+  sandboxStatusChartTitle: {
+    id: "app.dashboard.sandboxStatus.chartTitle",
+    defaultMessage: "Sandbox status",
+    description: "Accessible title for the sandbox status donut chart.",
+  },
+  sandboxStatusWidget: {
+    id: "app.dashboard.widget.sandboxStatus",
+    defaultMessage: "Sandbox status",
+    description: "Title for the sandbox status dashboard widget.",
   },
   sectionTitleDefault: {
     id: "app.dashboard.widget.sectionTitle",
@@ -577,6 +596,18 @@ export const messages = defineMessages({
     id: "app.dashboard.title",
     defaultMessage: "HyperShell operational dashboard",
     description: "Main heading on the operational dashboard page.",
+  },
+  trendLast7Days: {
+    id: "app.dashboard.trend.last7Days",
+    defaultMessage: "Last 7 days",
+    description:
+      "Caption below a seven-day trend sparkline on the operational dashboard.",
+  },
+  trendLast24Hours: {
+    id: "app.dashboard.trend.last24Hours",
+    defaultMessage: "Last 24 hours",
+    description:
+      "Caption below a twenty-four-hour trend sparkline on the operational dashboard.",
   },
   trendLastDays: {
     id: "app.dashboard.trend.lastDays",

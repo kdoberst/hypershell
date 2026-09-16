@@ -54,7 +54,9 @@ function FlatDataPair({
     >
       <DescriptionListGroup>
         <DescriptionListTerm>{row.term}</DescriptionListTerm>
-        <DescriptionListDescription>{row.description}</DescriptionListDescription>
+        <DescriptionListDescription>
+          {row.description}
+        </DescriptionListDescription>
       </DescriptionListGroup>
     </DescriptionList>
   );
@@ -85,7 +87,9 @@ function FlatDataDescriptionList({
       {rows.map((row) => (
         <DescriptionListGroup key={row.key}>
           <DescriptionListTerm>{row.term}</DescriptionListTerm>
-          <DescriptionListDescription>{row.description}</DescriptionListDescription>
+          <DescriptionListDescription>
+            {row.description}
+          </DescriptionListDescription>
         </DescriptionListGroup>
       ))}
     </DescriptionList>
@@ -180,7 +184,10 @@ export function DashboardFlatDataPanel({
     <Stack hasGutter className="hypershell-dashboard-flat-data">
       <StackItem>{descriptionList}</StackItem>
       <StackItem>
-        <Content component="p" className="hypershell-dashboard-flat-data__footer">
+        <Content
+          component="p"
+          className="hypershell-dashboard-flat-data__footer"
+        >
           {footer}
         </Content>
       </StackItem>

@@ -36,6 +36,7 @@ import { TrendSparklineChart } from "../dashboard/trend-sparkline-chart";
 import { getGatewayExceptionStatusCounts } from "../dashboard/gateway-exception-status-counts";
 import { GatewayReleasesChart } from "../dashboard/gateway-releases-chart";
 import { GatewayStatusChart } from "../dashboard/gateway-status-chart";
+import { SandboxStatusChart } from "../dashboard/sandbox-status-chart";
 import { InventoryStatusChart } from "../dashboard/inventory-status-chart";
 import { ManagedClusterProvidersChart } from "../dashboard/managed-cluster-providers-chart";
 import { ManagedClusterRegionsChart } from "../dashboard/managed-cluster-regions-chart";
@@ -246,9 +247,50 @@ export function GatewayStatusCard({
           <StackItem>
             <GatewayStatusChart metric={metric} />
           </StackItem>
-          {metric.trend ? (
+          {metric.trend && metric.trend.points.length >= 2 ? (
             <StackItem>
-              <TrendSparklineChart trend={metric.trend} title={trendTitle} />
+              <TrendSparklineChart
+                caption={intl.formatMessage(messages.trendLast7Days)}
+                trend={metric.trend}
+                title={trendTitle}
+              />
+            </StackItem>
+          ) : null}
+        </Stack>
+      </Content>
+    </WidgetContent>
+  );
+}
+
+export function SandboxStatusCard({
+  metric,
+}: Readonly<{ metric: OperationalMetric }>) {
+  const intl = useIntl();
+  const sparklineTitle = intl.formatMessage(messages.widgetSandboxes);
+
+  return (
+    <WidgetContent bodyClassName="hypershell-dashboard-status-donut-card--compact">
+      <Content className="hypershell-dashboard-status-donut-card">
+        <Stack hasGutter>
+          <StackItem>
+            <SandboxStatusChart metric={metric} />
+          </StackItem>
+          {metric.hourlyTrend && metric.hourlyTrend.points.length >= 2 ? (
+            <StackItem>
+              <TrendSparklineChart
+                caption={intl.formatMessage(messages.trendLast24Hours)}
+                trend={metric.hourlyTrend}
+                title={sparklineTitle}
+              />
+            </StackItem>
+          ) : null}
+          {metric.trend && metric.trend.points.length >= 2 ? (
+            <StackItem>
+              <TrendSparklineChart
+                caption={intl.formatMessage(messages.trendLast7Days)}
+                trend={metric.trend}
+                title={sparklineTitle}
+              />
             </StackItem>
           ) : null}
         </Stack>
@@ -328,10 +370,26 @@ export function ManagedDatabaseStatusCard({
 export function PodCapacityCard({
   metric,
 }: Readonly<{ metric: OperationalMetric }>) {
+  const intl = useIntl();
+  const trendTitle = intl.formatMessage(messages.widgetPods);
+
   return (
     <WidgetContent bodyClassName="hypershell-dashboard-status-donut-card--compact">
       <Content className="hypershell-dashboard-status-donut-card">
-        <PodCapacityChart metric={metric} />
+        <Stack hasGutter>
+          <StackItem>
+            <PodCapacityChart metric={metric} />
+          </StackItem>
+          {metric.trend && metric.trend.points.length >= 2 ? (
+            <StackItem>
+              <TrendSparklineChart
+                caption={intl.formatMessage(messages.trendLast7Days)}
+                trend={metric.trend}
+                title={trendTitle}
+              />
+            </StackItem>
+          ) : null}
+        </Stack>
       </Content>
     </WidgetContent>
   );
@@ -391,7 +449,11 @@ function SummaryProvisionSuccessRateValue({
     return <SummaryUnavailableValue />;
   }
 
-  return <span>{intl.formatMessage(messages.provisionReliabilityRate, { rate })}</span>;
+  return (
+    <span>
+      {intl.formatMessage(messages.provisionReliabilityRate, { rate })}
+    </span>
+  );
 }
 
 export function ProvisionReliabilityCard({
@@ -406,9 +468,26 @@ export function ProvisionReliabilityCard({
   );
 }
 
+function utilizationTrendTitle(
+  metric: OperationalMetric,
+  intl: IntlShape,
+): string {
+  switch (metric.id) {
+    case "memory":
+      return intl.formatMessage(messages.widgetMemory);
+    case "cpu":
+      return intl.formatMessage(messages.widgetCpu);
+    default:
+      return intl.formatMessage(messages.summaryUsage);
+  }
+}
+
 export function UtilizationCard({
   metric,
 }: Readonly<{ metric: OperationalMetric }>) {
+  const intl = useIntl();
+  const trendTitle = utilizationTrendTitle(metric, intl);
+
   return (
     <WidgetContent bodyClassName="hypershell-dashboard-status-donut-card--compact">
       <Content className="hypershell-dashboard-status-donut-card">
@@ -416,6 +495,15 @@ export function UtilizationCard({
           {isUtilizationMetric(metric) ? (
             <StackItem>
               <UtilizationChart metric={metric} />
+            </StackItem>
+          ) : null}
+          {metric.trend && metric.trend.points.length >= 2 ? (
+            <StackItem>
+              <TrendSparklineChart
+                caption={intl.formatMessage(messages.trendLast7Days)}
+                trend={metric.trend}
+                title={trendTitle}
+              />
             </StackItem>
           ) : null}
         </Stack>
@@ -1035,7 +1123,9 @@ export function SystemSummaryCard({
             term: <FormattedMessage {...messages.provisionTime} />,
             description: (
               <SummaryProvisionDurationValue
-                metric={metrics.find((metric) => metric.id === "provision-time")}
+                metric={metrics.find(
+                  (metric) => metric.id === "provision-time",
+                )}
                 valueKey="mean"
               />
             ),
@@ -1088,7 +1178,9 @@ export function InventorySummaryCard({
           {
             key: "managed-clusters-created-last-30-days",
             term: (
-              <FormattedMessage {...messages.managedClustersCreatedLast30Days} />
+              <FormattedMessage
+                {...messages.managedClustersCreatedLast30Days}
+              />
             ),
             description:
               managedClusters?.createdLast30Days !== undefined ? (

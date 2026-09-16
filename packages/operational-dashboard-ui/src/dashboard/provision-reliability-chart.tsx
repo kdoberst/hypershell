@@ -18,10 +18,7 @@ export function ProvisionReliabilityChart({
   metric,
 }: Readonly<{ metric: OperationalMetric }>) {
   const intl = useIntl();
-  const stats = useMemo(
-    () => parseProvisionReliabilityStats(metric),
-    [metric],
-  );
+  const stats = useMemo(() => parseProvisionReliabilityStats(metric), [metric]);
 
   const donutData = useMemo(() => {
     if (!stats) {
@@ -57,9 +54,7 @@ export function ProvisionReliabilityChart({
           className={`hypershell-dashboard-provision-reliability__donut hypershell-dashboard-provision-reliability__donut--${statusLevel}`}
         >
           <StatusDonutChart
-            ariaDesc={intl.formatMessage(
-              messages.provisionReliabilityAriaDesc,
-            )}
+            ariaDesc={intl.formatMessage(messages.provisionReliabilityAriaDesc)}
             ariaTitle={intl.formatMessage(
               messages.provisionReliabilityChartTitle,
             )}
@@ -80,8 +75,7 @@ export function ProvisionReliabilityChart({
           />
         </div>
       </StackItem>
-      {metric.successRateTrend &&
-      metric.successRateTrend.points.length >= 2 ? (
+      {metric.successRateTrend && metric.successRateTrend.points.length >= 2 ? (
         <StackItem>
           <Title headingLevel="h4" size="md">
             <FormattedMessage

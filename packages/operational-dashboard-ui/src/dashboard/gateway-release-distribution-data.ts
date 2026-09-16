@@ -1,6 +1,4 @@
-import {
-  sortInventoryDimensionEntries,
-} from "./inventory-dimension-donut-data";
+import { sortInventoryDimensionEntries } from "./inventory-dimension-donut-data";
 
 export function buildGatewayReleaseListEntries(
   distribution: Record<string, number> | undefined,

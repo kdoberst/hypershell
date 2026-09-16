@@ -12,8 +12,10 @@ export const DASHBOARD_COLUMN_COUNT = 4;
 const TITLE_ROW_OFFSET = TITLE_WIDGET_HEIGHT + METRIC_ROW_GAP;
 /** One row taller than standard metric widgets; fits a compact status donut. */
 export const NODE_STATUS_WIDGET_HEIGHT = METRIC_WIDGET_HEIGHT + 1;
-/** Pod capacity donut shares the same height as the nodes status widget. */
-export const POD_CAPACITY_WIDGET_HEIGHT = NODE_STATUS_WIDGET_HEIGHT;
+/** Utilization widgets with a seven-day sparkline below the donut. */
+export const UTILIZATION_WIDGET_HEIGHT = NODE_STATUS_WIDGET_HEIGHT + 2;
+/** Pod capacity donut with a seven-day sparkline below the chart. */
+export const POD_CAPACITY_WIDGET_HEIGHT = UTILIZATION_WIDGET_HEIGHT;
 const SUMMARY_COLUMN_HEIGHT = METRIC_WIDGET_HEIGHT + 2 * METRIC_ROW_STEP;
 const BASE_SUMMARY_WIDGET_HEIGHT = (SUMMARY_COLUMN_HEIGHT - METRIC_ROW_GAP) / 2;
 /** Equal height for usage and system summary widgets in the left column. */
@@ -26,15 +28,25 @@ export const GATEWAY_RELEASES_WIDGET_HEIGHT = GATEWAY_STATUS_WIDGET_HEIGHT;
 export const REGISTERED_USERS_WIDGET_HEIGHT = USAGE_SUMMARY_WIDGET_HEIGHT + 2;
 /** Gateway status height in the platform adoption right column. */
 export const ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT =
-  REGISTERED_USERS_WIDGET_HEIGHT - METRIC_ROW_STEP;
+  REGISTERED_USERS_WIDGET_HEIGHT - METRIC_ROW_STEP + 2;
+/** Sandbox status with hourly and daily sparklines below the total. */
+export const ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT =
+  ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT + 2;
 const ADOPTION_SECTION_START_Y = TITLE_ROW_OFFSET;
-/** Grid row where the gateway releases widget begins (below gateway status). */
-export const ADOPTION_GATEWAY_RELEASES_Y =
+/** Grid row where the sandbox status widget begins (below gateway status). */
+export const ADOPTION_SANDBOX_STATUS_Y =
   ADOPTION_SECTION_START_Y +
   ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT +
   METRIC_ROW_GAP;
+/** Grid row where the gateway releases widget begins (below sandbox status). */
+export const ADOPTION_GATEWAY_RELEASES_Y =
+  ADOPTION_SANDBOX_STATUS_Y +
+  ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT +
+  METRIC_ROW_GAP;
 const ADOPTION_RIGHT_COLUMN_HEIGHT =
   ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT +
+  METRIC_ROW_GAP +
+  ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT +
   METRIC_ROW_GAP +
   GATEWAY_RELEASES_WIDGET_HEIGHT;
 const ADOPTION_SECTION_HEIGHT = Math.max(
@@ -93,6 +105,7 @@ const WIDGET_TITLE_MESSAGES = {
   "managed-databases": messages.widgetManagedDatabases,
   "managed-database-status": messages.widgetManagedDatabaseStatus,
   "gateway-status": messages.gatewayStatusWidget,
+  "sandbox-status": messages.sandboxStatusWidget,
   "gateway-releases": messages.gatewayReleasesWidget,
   memory: messages.widgetMemory,
   nodes: messages.nodes,
@@ -116,7 +129,7 @@ const fourColumnLayout = [
     y: 0,
   },
   {
-    h: REGISTERED_USERS_WIDGET_HEIGHT,
+    h: USAGE_SUMMARY_WIDGET_HEIGHT,
     i: "usage-summary#1",
     title: "Usage summary",
     w: 1,
@@ -136,11 +149,20 @@ const fourColumnLayout = [
   {
     h: ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT,
     i: "gateway-status#1",
-    title: "Gateway status",
+    title: "Gateways",
     w: 1,
     widgetType: "gateway-status",
     x: 3,
     y: ADOPTION_SECTION_START_Y,
+  },
+  {
+    h: ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT,
+    i: "sandbox-status#1",
+    title: "Sandbox status",
+    w: 1,
+    widgetType: "sandbox-status",
+    x: 3,
+    y: ADOPTION_SANDBOX_STATUS_Y,
   },
   {
     h: GATEWAY_RELEASES_WIDGET_HEIGHT,
@@ -170,7 +192,7 @@ const fourColumnLayout = [
     y: HUB_CLUSTER_START_Y,
   },
   {
-    h: NODE_STATUS_WIDGET_HEIGHT,
+    h: UTILIZATION_WIDGET_HEIGHT,
     i: "memory#1",
     title: "Memory",
     w: 1,
@@ -179,7 +201,7 @@ const fourColumnLayout = [
     y: HUB_CLUSTER_START_Y,
   },
   {
-    h: NODE_STATUS_WIDGET_HEIGHT,
+    h: UTILIZATION_WIDGET_HEIGHT,
     i: "cpu#1",
     title: "CPU",
     w: 1,
@@ -299,6 +321,7 @@ const mobileLayoutOrder = [
   "section-title#platform-adoption",
   "usage-summary",
   "gateway-status",
+  "sandbox-status",
   "gateway-releases",
   "registered-users",
   "section-title#hub-cluster",
