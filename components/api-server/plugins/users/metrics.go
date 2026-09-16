@@ -35,11 +35,11 @@ type registeredUsersCollector struct {
 }
 
 type registeredUsersMetricDescs struct {
-	registeredTotal       *prometheus.Desc
-	createdLast7Days      *prometheus.Desc
-	createdLast30Days     *prometheus.Desc
-	uniqueLoginsDaily     *prometheus.Desc
-	uniqueLoginsLast7Days *prometheus.Desc
+	registeredTotal        *prometheus.Desc
+	createdLast7Days       *prometheus.Desc
+	createdLast30Days      *prometheus.Desc
+	uniqueLoginsDaily      *prometheus.Desc
+	uniqueLoginsLast7Days  *prometheus.Desc
 	uniqueLoginsLast30Days *prometheus.Desc
 }
 
