@@ -3,6 +3,7 @@ package rbac
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"github.com/golang/glog"
 
@@ -18,14 +19,24 @@ type contextKey string
 const ContextUserIDKey contextKey = "rbac_user_id"
 const ContextJWTRolesKey contextKey = "rbac_jwt_roles"
 
-// HypershellAdminRole is the Keycloak realm role that grants dashboard-operator access.
+// HypershellAdminRole is the legacy Keycloak realm group name. Dashboard-operator
+// access requires platform:admin (JWT-synced binding), not this role alone.
 const HypershellAdminRole = "hypershell-admins"
 
 type UserProvisioner interface {
 	UpsertFromJWT(ctx context.Context, payload *auth.Payload) (userID string, err error)
 }
 
-func UserProvisioningMiddleware(provisioner UserProvisioner, syncer JWTRoleSyncer) func(http.Handler) http.Handler {
+type DailyActivityRecorder interface {
+	RecordDailyActivity(ctx context.Context, userID string, at time.Time)
+}
+
+func UserProvisioningMiddleware(
+	provisioner UserProvisioner,
+	syncer JWTRoleSyncer,
+	activityRecorder DailyActivityRecorder,
+	serviceAccounts []string,
+) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			payload, err := auth.GetAuthPayload(r)
@@ -61,6 +72,8 @@ func UserProvisioningMiddleware(provisioner UserProvisioner, syncer JWTRoleSynce
 				}
 			}
 
+			recordDailyActivity(ctx, activityRecorder, payload.Username, userID, serviceAccounts)
+
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
@@ -86,13 +99,17 @@ func GetJWTRolesFromContext(ctx context.Context) []string {
 	return roles
 }
 
-func HasHypershellAdminRole(jwtRoles []string) bool {
-	for _, role := range jwtRoles {
-		if role == HypershellAdminRole {
-			return true
-		}
+func recordDailyActivity(
+	ctx context.Context,
+	activityRecorder DailyActivityRecorder,
+	username string,
+	userID string,
+	serviceAccounts []string,
+) {
+	if activityRecorder == nil || userID == "" || isServiceAccount(username, serviceAccounts) {
+		return
 	}
-	return false
+	activityRecorder.RecordDailyActivity(ctx, userID, time.Now().UTC())
 }
 
 func HasPlatformAdminRole(ctx context.Context, userID string) bool {
