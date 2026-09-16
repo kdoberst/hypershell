@@ -29,9 +29,7 @@ export interface OperationalMetricProvisionDuration {
 }
 
 export type ProvisionSuccessCountWindow =
-  | "duration_24h"
-  | "duration_lifetime"
-  | "outcomes_24h";
+  "duration_24h" | "duration_lifetime" | "outcomes_24h";
 
 export interface OperationalMetricProvisionOutcomes {
   failureCount24h: string;
@@ -52,6 +50,7 @@ export interface OperationalMetric {
   provisionOutcomes?: OperationalMetricProvisionOutcomes;
   releaseDistribution?: Record<string, number>;
   status?: OperationalMetricStatus;
+  hourlyTrend?: OperationalMetricTrend;
   successRateTrend?: OperationalMetricTrend;
   total?: string;
   trend?: OperationalMetricTrend;

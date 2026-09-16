@@ -19,6 +19,7 @@ import {
   CheckCircleIcon,
   ClusterIcon,
   CodeBranchIcon,
+  ContainerNodeIcon,
   CubesIcon,
   DatabaseIcon,
   HourglassHalfIcon,
@@ -44,6 +45,7 @@ import type { DashboardProbe } from "../application/dashboard-probes";
 import { noopDashboardProbePublisher } from "../application/dashboard-probes";
 import {
   ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT,
+  ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT,
   defaultDashboardLayoutTemplate,
   DASHBOARD_COLUMN_COUNT,
   GATEWAY_RELEASES_WIDGET_HEIGHT,
@@ -56,6 +58,7 @@ import {
   SECTION_TITLE_WIDGET_TYPE,
   SYSTEM_SUMMARY_WIDGET_HEIGHT,
   TITLE_WIDGET_HEIGHT,
+  USAGE_SUMMARY_WIDGET_HEIGHT,
 } from "../dashboard/dashboard-layout-template";
 import {
   getActiveWidgetTypes,
@@ -71,6 +74,7 @@ import "./dashboard-widget.css";
 import {
   GatewayReleasesCard,
   GatewayStatusCard,
+  SandboxStatusCard,
   InventorySummaryCard,
   ManagedClusterProvidersCard,
   ManagedClusterRegionsCard,
@@ -90,7 +94,7 @@ import { useGetMetricsData } from "./get-metrics-data";
 
 const baseTemplate = defaultDashboardLayoutTemplate;
 
-const LAYOUT_STORAGE_KEY = "hypershell.operational-dashboard.layout.v37";
+const LAYOUT_STORAGE_KEY = "hypershell.operational-dashboard.layout.v39";
 const CUSTOM_COLUMNS: Record<Variants, number> = {
   xl: 4,
   lg: 4,
@@ -190,6 +194,7 @@ function createWidgetMapping(
       | "metric"
       | "users"
       | "gateway-status"
+      | "sandbox-status"
       | "gateway-releases"
       | "node-status"
       | "pod-capacity"
@@ -228,6 +233,10 @@ function createWidgetMapping(
 
     if (metricType === "gateway-status") {
       return <GatewayStatusCard metric={metric} />;
+    }
+
+    if (metricType === "sandbox-status") {
+      return <SandboxStatusCard metric={metric} />;
     }
 
     if (metricType === "gateway-releases") {
@@ -300,8 +309,8 @@ function createWidgetMapping(
     },
     "usage-summary": {
       defaults: {
-        h: REGISTERED_USERS_WIDGET_HEIGHT,
-        maxH: REGISTERED_USERS_WIDGET_HEIGHT + 2,
+        h: USAGE_SUMMARY_WIDGET_HEIGHT,
+        maxH: USAGE_SUMMARY_WIDGET_HEIGHT + 2,
         minH: METRIC_WIDGET_DEFAULTS.minH,
         w: 1,
       },
@@ -360,6 +369,25 @@ function createWidgetMapping(
           "",
           messages.gatewayStatusWidget,
           "gateway-status",
+        ),
+    },
+    "sandbox-status": {
+      defaults: {
+        h: ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT,
+        maxH: ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT + 2,
+        minH: METRIC_WIDGET_DEFAULTS.minH,
+        w: 1,
+      },
+      config: {
+        icon: <ContainerNodeIcon />,
+        title: intl.formatMessage(messages.sandboxStatusWidget),
+      },
+      renderWidget: () =>
+        renderMetric(
+          "provisioned-sandboxes",
+          "",
+          messages.sandboxStatusWidget,
+          "sandbox-status",
         ),
     },
     "gateway-releases": {

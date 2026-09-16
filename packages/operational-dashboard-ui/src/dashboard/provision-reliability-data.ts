@@ -54,9 +54,7 @@ export function getProvisionReliabilityStatusLevel(
   return "danger";
 }
 
-export function getProvisionSuccessColor(
-  successRatePercent: number,
-): string {
+export function getProvisionSuccessColor(successRatePercent: number): string {
   switch (getProvisionReliabilityStatusLevel(successRatePercent)) {
     case "healthy":
       return STATUS_DONUT_COLORS.healthy;
