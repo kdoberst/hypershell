@@ -3,6 +3,7 @@ package rbac
 import (
 	"context"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/gorilla/mux"
@@ -23,6 +24,22 @@ type BindingSummary struct {
 type AuthzConfig struct {
 	EnforceRBAC     bool
 	ServiceAccounts []string
+}
+
+// ServiceAccountsFromEnv reads RBAC_SERVICE_ACCOUNTS as a comma-separated allowlist.
+func ServiceAccountsFromEnv() []string {
+	serviceAccountEnv := os.Getenv("RBAC_SERVICE_ACCOUNTS")
+	if serviceAccountEnv == "" {
+		return nil
+	}
+
+	serviceAccounts := make([]string, 0)
+	for _, entry := range strings.Split(serviceAccountEnv, ",") {
+		if trimmed := strings.TrimSpace(entry); trimmed != "" {
+			serviceAccounts = append(serviceAccounts, trimmed)
+		}
+	}
+	return serviceAccounts
 }
 
 type rbacAuthzMiddleware struct {
@@ -161,8 +178,8 @@ func hasPlatformAdmin(bindings []BindingSummary) bool {
 	return false
 }
 
-func hasUsersInventoryAccess(bindings []BindingSummary, jwtRoles []string) bool {
-	return hasPlatformAdmin(bindings) || HasHypershellAdminRole(jwtRoles)
+func hasUsersInventoryAccess(bindings []BindingSummary, _ []string) bool {
+	return hasPlatformAdmin(bindings)
 }
 
 func hasDashboardInventoryAccess(bindings []BindingSummary, jwtRoles []string) bool {

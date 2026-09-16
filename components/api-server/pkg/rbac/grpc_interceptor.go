@@ -13,9 +13,9 @@ import (
 	"github.com/openshift-online/rh-trex-ai/pkg/auth"
 )
 
-func RBACUnaryInterceptor(lookup RoleBindingLookup, provisioner UserProvisioner, syncer JWTRoleSyncer, config AuthzConfig) grpc.UnaryServerInterceptor {
+func RBACUnaryInterceptor(lookup RoleBindingLookup, provisioner UserProvisioner, syncer JWTRoleSyncer, activityRecorder DailyActivityRecorder, config AuthzConfig) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
-		ctx = provisionUserForGRPC(ctx, provisioner, syncer)
+		ctx = provisionUserForGRPC(ctx, provisioner, syncer, activityRecorder, config.ServiceAccounts)
 
 		if !config.EnforceRBAC {
 			return handler(ctx, req)
@@ -57,9 +57,9 @@ func RBACUnaryInterceptor(lookup RoleBindingLookup, provisioner UserProvisioner,
 	}
 }
 
-func RBACStreamInterceptor(lookup RoleBindingLookup, provisioner UserProvisioner, syncer JWTRoleSyncer, config AuthzConfig) grpc.StreamServerInterceptor {
+func RBACStreamInterceptor(lookup RoleBindingLookup, provisioner UserProvisioner, syncer JWTRoleSyncer, activityRecorder DailyActivityRecorder, config AuthzConfig) grpc.StreamServerInterceptor {
 	return func(srv interface{}, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
-		ctx := provisionUserForGRPC(ss.Context(), provisioner, syncer)
+		ctx := provisionUserForGRPC(ss.Context(), provisioner, syncer, activityRecorder, config.ServiceAccounts)
 		wrapped := &wrappedServerStream{ServerStream: ss, ctx: ctx}
 
 		if !config.EnforceRBAC {
@@ -180,7 +180,13 @@ func isGRPCDeleteMethod(fullMethod string) bool {
 	return strings.HasPrefix(parts[len(parts)-1], "Delete")
 }
 
-func provisionUserForGRPC(ctx context.Context, provisioner UserProvisioner, syncer JWTRoleSyncer) context.Context {
+func provisionUserForGRPC(
+	ctx context.Context,
+	provisioner UserProvisioner,
+	syncer JWTRoleSyncer,
+	activityRecorder DailyActivityRecorder,
+	serviceAccounts []string,
+) context.Context {
 	if provisioner == nil {
 		return ctx
 	}
@@ -211,6 +217,8 @@ func provisionUserForGRPC(ctx context.Context, provisioner UserProvisioner, sync
 			glog.Warningf("gRPC JWT role sync failed for %q: %v", username, syncErr)
 		}
 	}
+
+	recordDailyActivity(ctx, activityRecorder, username, userID, serviceAccounts)
 
 	return ctx
 }

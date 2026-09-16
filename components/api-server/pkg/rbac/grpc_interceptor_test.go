@@ -3,6 +3,7 @@ package rbac
 import (
 	"context"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -34,6 +35,14 @@ func (s *fakeServerStream) Context() context.Context { return s.ctx }
 
 func (f fakeProvisioner) UpsertFromJWT(_ context.Context, _ *auth.Payload) (string, error) {
 	return f.userID, nil
+}
+
+type fakeActivityRecorder struct {
+	userIDs []string
+}
+
+func (f *fakeActivityRecorder) RecordDailyActivity(_ context.Context, userID string, _ time.Time) {
+	f.userIDs = append(f.userIDs, userID)
 }
 
 func TestGrpcMethodIsRead(t *testing.T) {
@@ -198,7 +207,7 @@ func TestUnaryInterceptor_SandboxCountRestrictedToServiceAccount(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			interceptor := RBACUnaryInterceptor(ownerLookup, prov, nil, AuthzConfig{
+			interceptor := RBACUnaryInterceptor(ownerLookup, prov, nil, nil, AuthzConfig{
 				EnforceRBAC:     true,
 				ServiceAccounts: tt.serviceAccounts,
 			})
@@ -255,7 +264,7 @@ func TestStreamInterceptor_ManagedDatabaseReplayRestrictedToServiceAccount(t *te
 				ctx = metadata.NewIncomingContext(ctx, metadata.Pairs("hypershell-managed-database-replay", "deleted-v1"))
 			}
 			stream := &fakeServerStream{ctx: ctx}
-			interceptor := RBACStreamInterceptor(ownerLookup, provisioner, nil, AuthzConfig{
+			interceptor := RBACStreamInterceptor(ownerLookup, provisioner, nil, nil, AuthzConfig{
 				EnforceRBAC:     true,
 				ServiceAccounts: tt.serviceAccounts,
 			})
@@ -366,7 +375,7 @@ func TestUnaryInterceptor_GatewayVersionRestrictedToServiceAccount(t *testing.T)
 		for _, username := range []string{"human-user", serviceAccount} {
 			t.Run(role+"/"+username, func(t *testing.T) {
 				lookup := fakeLookup{bindings: []BindingSummary{{RoleName: role, Scope: "gateway", GatewayID: strPtr("gw-1")}}}
-				interceptor := RBACUnaryInterceptor(lookup, fakeProvisioner{userID: "user-1"}, nil, AuthzConfig{EnforceRBAC: true, ServiceAccounts: []string{serviceAccount}})
+				interceptor := RBACUnaryInterceptor(lookup, fakeProvisioner{userID: "user-1"}, nil, nil, AuthzConfig{EnforceRBAC: true, ServiceAccounts: []string{serviceAccount}})
 				ctx := auth.SetUsernameContext(context.Background(), username)
 				called := false
 				_, err := interceptor(ctx, nil, &grpc.UnaryServerInfo{FullMethod: method}, func(context.Context, interface{}) (interface{}, error) {
@@ -382,5 +391,40 @@ func TestUnaryInterceptor_GatewayVersionRestrictedToServiceAccount(t *testing.T)
 				}
 			})
 		}
+	}
+}
+
+func TestProvisionUserForGRPC_SkipsActivityForServiceAccount(t *testing.T) {
+	const serviceAccount = "service-account-hypershell-control-plane"
+	recorder := &fakeActivityRecorder{}
+	ctx := auth.SetUsernameContext(context.Background(), serviceAccount)
+
+	provisionUserForGRPC(
+		ctx,
+		fakeProvisioner{userID: "user-1"},
+		nil,
+		recorder,
+		[]string{serviceAccount},
+	)
+
+	if len(recorder.userIDs) != 0 {
+		t.Fatalf("expected no activity recordings for service account, got %v", recorder.userIDs)
+	}
+}
+
+func TestProvisionUserForGRPC_RecordsActivityForHumanUser(t *testing.T) {
+	recorder := &fakeActivityRecorder{}
+	ctx := auth.SetUsernameContext(context.Background(), "alice")
+
+	provisionUserForGRPC(
+		ctx,
+		fakeProvisioner{userID: "user-1"},
+		nil,
+		recorder,
+		[]string{"service-account-hypershell-control-plane"},
+	)
+
+	if len(recorder.userIDs) != 1 || recorder.userIDs[0] != "user-1" {
+		t.Fatalf("expected one activity recording for human user, got %v", recorder.userIDs)
 	}
 }
