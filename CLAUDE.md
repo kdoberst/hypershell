@@ -31,6 +31,7 @@ checks manually with `make check`.
 - Control plane watcher: `components/control-plane/internal/watcher/watcher.go`
 - OpenAPI specs: `components/api-server/openapi/`
 - Protobuf definitions: `components/api-server/proto/`
+- Pull request body: `.github/pull_request_template.md` (read and fill when creating a PR)
 
 ## Domain Model
 
@@ -135,6 +136,7 @@ Cross-cutting rules that apply across ALL components.
 - **Narrow hexagonal UI boundary**: Put application workflows and external effects behind application-owned ports; keep React, TanStack Query, Fastify, generated SDKs, and infrastructure outside
 - **Domain probes for UI observability**: Publish typed workflow and dependency facts through a fan-out port; no raw console or direct telemetry calls in production browser/BFF code
 - **No em dashes**: Use hyphens (`-`) instead of em dashes (`—` U+2014) in all text files; the pre-commit hook rejects them
+- **PR body from the repo template**: When asked to create, open, or draft a pull request, read `.github/pull_request_template.md` first. Follow its section layout and the HTML comment guidance (`Intent`, fill rules, novelty vs impact). Do not invent a different PR body shape. Strip instructional comments from the published body. Search the repo before claiming something is "New to this repo".
 
 Component-specific conventions:
 - Control Plane: [conventions](specs/standards/control-plane/conventions.spec.md)
