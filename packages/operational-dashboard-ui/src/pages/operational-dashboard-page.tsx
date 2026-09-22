@@ -8,6 +8,7 @@ import {
   EmptyStateBody,
   EmptyStateVariant,
   PageSection,
+  PageSectionTypes,
   Spinner,
   Flex,
   FlexItem,
@@ -37,7 +38,7 @@ import {
   type WidgetMapping,
 } from "@patternfly/widgetized-dashboard";
 import "@patternfly/widgetized-dashboard/dist/esm/styles.css";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import type { OperationalDashboardMetrics } from "../application/dashboard-types";
@@ -71,6 +72,7 @@ import {
 import { useDashboardUi } from "../dashboard-ui-provider";
 import { messages } from "../messages";
 import { ResourceRefreshButton } from "../shared/resource-refresh-button";
+import { DashboardSecondaryNav } from "../dashboard/dashboard-secondary-nav";
 import { dashboardResizeWidgetConfig } from "./dashboard-resize-handle";
 import "./dashboard-widget.css";
 import {
@@ -717,149 +719,154 @@ export function OperationalDashboardPage({
   };
 
   return (
-    <PageSection isFilled padding={{ default: "padding" }}>
-      <Flex
-        alignItems={{ default: "alignItemsFlexStart" }}
-        justifyContent={{ default: "justifyContentSpaceBetween" }}
-      >
-        <FlexItem>
-          <Content>
-            <Title headingLevel="h1">{pageTitle}</Title>
-            <p>
-              <FormattedMessage {...messages.description} />
-            </p>
-          </Content>
-        </FlexItem>
-        {metrics === undefined || widgetMapping ? (
-          <FlexItem className="hypershell-dashboard-header-actions">
-            <Flex
-              alignItems={{ default: "alignItemsCenter" }}
-              direction={{ default: "column" }}
-              spaceItems={{ default: "spaceItemsSm" }}
-            >
-              {metrics === undefined ? (
-                <Flex
-                  alignItems={{ default: "alignItemsCenter" }}
-                  spaceItems={{ default: "spaceItemsSm" }}
-                >
-                  {dashboardMetrics?.lastSuccessfulRefresh ? (
-                    <FlexItem>
-                      <span className="hypershell-dashboard-last-refreshed">
-                        <FormattedMessage
-                          {...messages.lastRefreshed}
-                          values={{
-                            timestamp: (
-                              <Timestamp
-                                date={dashboardMetrics.lastSuccessfulRefresh}
-                                dateFormat={TimestampFormat.medium}
-                                timeFormat={TimestampFormat.medium}
-                              />
-                            ),
-                          }}
-                        />
-                      </span>
-                    </FlexItem>
-                  ) : null}
-                  <FlexItem>
-                    <ResourceRefreshButton
-                      ariaLabel={intl.formatMessage(messages.refresh)}
-                      isRefreshing={metricsQuery.isFetching}
-                      onRefresh={() => {
-                        void metricsQuery.refetch();
-                      }}
-                    />
-                  </FlexItem>
-                </Flex>
-              ) : null}
-              {widgetMapping ? (
-                <Flex
-                  alignItems={{ default: "alignItemsCenter" }}
-                  spaceItems={{ default: "spaceItemsSm" }}
-                >
-                  <FlexItem>
-                    <Button variant="link" onClick={handleResetToDefault}>
-                      {intl.formatMessage(messages.resetToDefault)}
-                    </Button>
-                  </FlexItem>
-                  {hasWidgetsToAdd ? (
-                    <FlexItem>
-                      <AddWidgetsButton
-                        onClick={() => {
-                          setDrawerOpen(!drawerOpen);
-                        }}
-                      >
-                        {intl.formatMessage(messages.addWidgets)}
-                      </AddWidgetsButton>
-                    </FlexItem>
-                  ) : null}
-                </Flex>
-              ) : null}
-            </Flex>
+    <Fragment>
+      <PageSection type={PageSectionTypes.subNav}>
+        <DashboardSecondaryNav active="operational" />
+      </PageSection>
+      <PageSection isFilled padding={{ default: "padding" }}>
+        <Flex
+          alignItems={{ default: "alignItemsFlexStart" }}
+          justifyContent={{ default: "justifyContentSpaceBetween" }}
+        >
+          <FlexItem>
+            <Content>
+              <Title headingLevel="h1">{pageTitle}</Title>
+              <p>
+                <FormattedMessage {...messages.description} />
+              </p>
+            </Content>
           </FlexItem>
+          {metrics === undefined || widgetMapping ? (
+            <FlexItem className="hypershell-dashboard-header-actions">
+              <Flex
+                alignItems={{ default: "alignItemsCenter" }}
+                direction={{ default: "column" }}
+                spaceItems={{ default: "spaceItemsSm" }}
+              >
+                {metrics === undefined ? (
+                  <Flex
+                    alignItems={{ default: "alignItemsCenter" }}
+                    spaceItems={{ default: "spaceItemsSm" }}
+                  >
+                    {dashboardMetrics?.lastSuccessfulRefresh ? (
+                      <FlexItem>
+                        <span className="hypershell-dashboard-last-refreshed">
+                          <FormattedMessage
+                            {...messages.lastRefreshed}
+                            values={{
+                              timestamp: (
+                                <Timestamp
+                                  date={dashboardMetrics.lastSuccessfulRefresh}
+                                  dateFormat={TimestampFormat.medium}
+                                  timeFormat={TimestampFormat.medium}
+                                />
+                              ),
+                            }}
+                          />
+                        </span>
+                      </FlexItem>
+                    ) : null}
+                    <FlexItem>
+                      <ResourceRefreshButton
+                        ariaLabel={intl.formatMessage(messages.refresh)}
+                        isRefreshing={metricsQuery.isFetching}
+                        onRefresh={() => {
+                          void metricsQuery.refetch();
+                        }}
+                      />
+                    </FlexItem>
+                  </Flex>
+                ) : null}
+                {widgetMapping ? (
+                  <Flex
+                    alignItems={{ default: "alignItemsCenter" }}
+                    spaceItems={{ default: "spaceItemsSm" }}
+                  >
+                    <FlexItem>
+                      <Button variant="link" onClick={handleResetToDefault}>
+                        {intl.formatMessage(messages.resetToDefault)}
+                      </Button>
+                    </FlexItem>
+                    {hasWidgetsToAdd ? (
+                      <FlexItem>
+                        <AddWidgetsButton
+                          onClick={() => {
+                            setDrawerOpen(!drawerOpen);
+                          }}
+                        >
+                          {intl.formatMessage(messages.addWidgets)}
+                        </AddWidgetsButton>
+                      </FlexItem>
+                    ) : null}
+                  </Flex>
+                ) : null}
+              </Flex>
+            </FlexItem>
+          ) : null}
+        </Flex>
+        {metricsQuery.isPending && metrics === undefined ? (
+          <Bullseye>
+            <Spinner aria-label={intl.formatMessage(messages.loading)} />
+          </Bullseye>
         ) : null}
-      </Flex>
-      {metricsQuery.isPending && metrics === undefined ? (
-        <Bullseye>
-          <Spinner aria-label={intl.formatMessage(messages.loading)} />
-        </Bullseye>
-      ) : null}
-      {showTotalInitialLoadError ? (
-        <Alert
-          title={intl.formatMessage(messages.loadErrorTitle)}
-          variant="danger"
-        >
-          <FormattedMessage {...messages.loadErrorBody} />
-        </Alert>
-      ) : null}
-      {showPartialLoadWarning ? (
-        <Alert
-          actionLinks={
-            <AlertActionLink
-              isDisabled={metricsQuery.isFetching}
-              onClick={() => {
-                void metricsQuery.refetch();
-              }}
-            >
-              {intl.formatMessage(messages.partialLoadWarningRefreshAction)}
-            </AlertActionLink>
-          }
-          title={intl.formatMessage(messages.partialLoadWarningTitle)}
-          variant="warning"
-        >
-          <FormattedMessage {...messages.partialLoadWarningBody} />
-        </Alert>
-      ) : null}
-      {showRefreshError ? (
-        <Alert
-          title={intl.formatMessage(messages.refreshErrorTitle)}
-          variant="warning"
-        >
-          <FormattedMessage {...messages.refreshErrorBody} />
-        </Alert>
-      ) : null}
-      {widgetMapping ? (
-        <WidgetDrawer
-          currentlyUsedWidgets={activeWidgetTypes}
-          isOpen={drawerOpen}
-          onOpenChange={setDrawerOpen}
-          onWidgetDragEnd={() => {
-            setDroppingWidgetType(undefined);
-          }}
-          onWidgetDragStart={setDroppingWidgetType}
-          widgetMapping={widgetMapping}
-        >
-          <GridLayout
-            key={gridLayoutKey}
-            columns={CUSTOM_COLUMNS}
-            droppingWidgetType={droppingWidgetType}
-            onDrawerExpandChange={setDrawerOpen}
-            onTemplateChange={handleTemplateChange}
-            resizeWidgetConfig={dashboardResizeWidgetConfig}
-            template={displayTemplate}
+        {showTotalInitialLoadError ? (
+          <Alert
+            title={intl.formatMessage(messages.loadErrorTitle)}
+            variant="danger"
+          >
+            <FormattedMessage {...messages.loadErrorBody} />
+          </Alert>
+        ) : null}
+        {showPartialLoadWarning ? (
+          <Alert
+            actionLinks={
+              <AlertActionLink
+                isDisabled={metricsQuery.isFetching}
+                onClick={() => {
+                  void metricsQuery.refetch();
+                }}
+              >
+                {intl.formatMessage(messages.partialLoadWarningRefreshAction)}
+              </AlertActionLink>
+            }
+            title={intl.formatMessage(messages.partialLoadWarningTitle)}
+            variant="warning"
+          >
+            <FormattedMessage {...messages.partialLoadWarningBody} />
+          </Alert>
+        ) : null}
+        {showRefreshError ? (
+          <Alert
+            title={intl.formatMessage(messages.refreshErrorTitle)}
+            variant="warning"
+          >
+            <FormattedMessage {...messages.refreshErrorBody} />
+          </Alert>
+        ) : null}
+        {widgetMapping ? (
+          <WidgetDrawer
+            currentlyUsedWidgets={activeWidgetTypes}
+            isOpen={drawerOpen}
+            onOpenChange={setDrawerOpen}
+            onWidgetDragEnd={() => {
+              setDroppingWidgetType(undefined);
+            }}
+            onWidgetDragStart={setDroppingWidgetType}
             widgetMapping={widgetMapping}
-          />
-        </WidgetDrawer>
-      ) : null}
-    </PageSection>
+          >
+            <GridLayout
+              key={gridLayoutKey}
+              columns={CUSTOM_COLUMNS}
+              droppingWidgetType={droppingWidgetType}
+              onDrawerExpandChange={setDrawerOpen}
+              onTemplateChange={handleTemplateChange}
+              resizeWidgetConfig={dashboardResizeWidgetConfig}
+              template={displayTemplate}
+              widgetMapping={widgetMapping}
+            />
+          </WidgetDrawer>
+        ) : null}
+      </PageSection>
+    </Fragment>
   );
 }
