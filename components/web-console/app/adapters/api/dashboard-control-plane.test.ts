@@ -1534,8 +1534,8 @@ describe("createDashboardControlPlaneAdapter", () => {
             ],
           },
           id: "api-request-rate",
-          unit: "req/s",
-          value: "12.50",
+          unit: "requests/sec",
+          value: "12.500",
         },
         {
           hourlyTrend: {
@@ -1546,7 +1546,7 @@ describe("createDashboardControlPlaneAdapter", () => {
           },
           id: "api-error-rate",
           unit: "%",
-          value: "1.25",
+          value: "1.250",
         },
         {
           hourlyTrend: {
@@ -1604,7 +1604,10 @@ describe("createDashboardControlPlaneAdapter", () => {
 
       const metrics = await adapter.getReliabilityMetrics(context);
 
-      expect(metrics.failedSources).toEqual(["api-reliability"]);
+      expect(metrics.failedSources).toEqual([
+        "api-reliability",
+        "control-plane-reconciliation",
+      ]);
       expect(metrics.metrics).toEqual([]);
       expect(metrics.lastSuccessfulRefresh).toBeInstanceOf(Date);
     });
@@ -1621,7 +1624,10 @@ describe("createDashboardControlPlaneAdapter", () => {
 
       const metrics = await adapter.getReliabilityMetrics(context);
 
-      expect(metrics.failedSources).toEqual(["api-reliability"]);
+      expect(metrics.failedSources).toEqual([
+        "api-reliability",
+        "control-plane-reconciliation",
+      ]);
       expect(metrics.metrics).toEqual([]);
       expect(metrics.lastSuccessfulRefresh).toBeInstanceOf(Date);
     });

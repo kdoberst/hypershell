@@ -438,8 +438,9 @@ func (r *GatewayReconciler) Handle(ctx context.Context, event watcher.Event[*pb.
 		previousPhase = event.PhaseBeforeRetry
 	}
 	suppressGatewayProvisionObservation(event.ResourceID, previousPhase)
-
 	ctx, endSpan := cpotel.StartReconcileSpan(ctx, "Gateway", event.Type.String(), gw.GetMetadata().GetTraceparent())
+	cpotel.SetResourceStatusStale(ctx, "Gateway", event.ResourceID,
+		event.Type != watcher.EventDeleted && gw.GetReleaseId() != gw.GetObservedReleaseId())
 	span := trace.SpanFromContext(ctx)
 	span.SetAttributes(attribute.String("hypershell.resource_id", event.ResourceID))
 	var reconcileErr error
