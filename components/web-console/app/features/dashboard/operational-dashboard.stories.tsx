@@ -25,11 +25,20 @@ const stubNavigation: DashboardUiNavigation = {
   navigate: () => undefined,
 };
 
+const stubReliabilityMetrics = {
+  lastSuccessfulRefresh: new Date(),
+  metrics: [],
+};
+
 const stubDashboard = createDashboardOperations({
   controlPlane: {
     getOperationalMetrics: (context) => {
       context.signal?.throwIfAborted();
       return Promise.resolve(mockOperationalDashboardMetrics);
+    },
+    getReliabilityMetrics: (context) => {
+      context.signal?.throwIfAborted();
+      return Promise.resolve(stubReliabilityMetrics);
     },
   },
 });
@@ -45,6 +54,10 @@ const initialLoadFailedDashboard = createDashboardOperations({
       return Promise.reject(
         new Error("Unable to reach the operational metrics service."),
       );
+    },
+    getReliabilityMetrics: (context) => {
+      context.signal?.throwIfAborted();
+      return Promise.resolve(stubReliabilityMetrics);
     },
   },
 });
@@ -71,6 +84,10 @@ const partialLoadDashboard = createDashboardOperations({
         ),
       });
     },
+    getReliabilityMetrics: (context) => {
+      context.signal?.throwIfAborted();
+      return Promise.resolve(stubReliabilityMetrics);
+    },
   },
 });
 
@@ -92,6 +109,10 @@ function createRefreshFailedDashboard(): DashboardOperations {
       return Promise.reject(
         new Error("Unable to refresh operational dashboard metrics."),
       );
+    },
+    getReliabilityMetrics: (context) => {
+      context.signal?.throwIfAborted();
+      return Promise.resolve(stubReliabilityMetrics);
     },
   };
 
