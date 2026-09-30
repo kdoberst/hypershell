@@ -1,0 +1,7 @@
+interface:
+  display_name: "Web Console UI Spec"
+  short_description: "Build web-console UI with Storybook"
+  default_prompt: "Use $web-console-ui-spec to design and implement a web-console UI component with mocked Storybook data."
+
+policy:
+  allow_implicit_invocation: true
