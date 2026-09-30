@@ -1,0 +1,83 @@
+.content {
+  margin-inline: auto;
+  max-inline-size: 90rem;
+  width: 100%;
+}
+
+.hero {
+  background-color: var(--pf-t--global--background--color--100);
+  border: 0;
+  box-shadow: none;
+  color: var(--pf-t--global--text--color--regular);
+  padding-block: var(--pf-t--global--spacer--2xl);
+  padding-inline: var(--pf-t--global--spacer--2xl);
+}
+
+.hero :global(.pf-v6-c-card__body) {
+  background-color: var(--pf-t--global--background--color--100);
+}
+
+.hero :global(.pf-v6-c-title),
+.hero :global(.pf-v6-c-content) {
+  color: inherit;
+}
+
+.heroTitle {
+  font-size: clamp(2.75rem, 6vw, 5rem);
+  line-height: var(--pf-t--global--font--line-height--heading);
+  max-inline-size: 48rem;
+}
+
+.heroCopy {
+  color: var(--pf-t--global--text--color--subtle);
+  font-size: var(--pf-t--global--font--size--xl);
+  line-height: var(--pf-t--global--font--line-height--body);
+  max-inline-size: 55rem;
+}
+
+.heroActions {
+  margin-block-start: var(--pf-t--global--spacer--xl);
+}
+
+.heroAction {
+  min-inline-size: 15rem;
+}
+
+.slackIcon {
+  align-items: center;
+  background: var(--pf-t--global--color--blue--100);
+  border-radius: 50%;
+  color: var(--pf-t--global--color--blue--500);
+  display: inline-flex;
+  font-size: var(--pf-t--global--font--size--2xl);
+  block-size: 4rem;
+  inline-size: 4rem;
+  justify-content: center;
+}
+
+.attentionItem {
+  align-items: center;
+  display: flex;
+  gap: var(--pf-t--global--spacer--sm);
+  justify-content: space-between;
+}
+
+.metric {
+  font-size: var(--pf-t--global--font--size--3xl);
+  font-weight: var(--pf-t--global--font--weight--heading--bold);
+}
+
+.metricGrid {
+  border-block-end: 1px solid var(--pf-t--global--border--color--default);
+  margin-block-end: var(--pf-t--global--spacer--lg);
+  padding-block-end: var(--pf-t--global--spacer--lg);
+}
+
+.tileMetric {
+  font-size: var(--pf-t--global--font--size--2xl);
+  font-weight: var(--pf-t--global--font--weight--heading--bold);
+}
+
+.muted {
+  color: var(--pf-t--global--text--color--subtle);
+}
