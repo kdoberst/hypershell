@@ -154,7 +154,8 @@ flowchart LR
 | Intended use - personal or team | All users with create permission | Proposed; needed only if personal and team ownership become different product concepts |
 | Network visibility - VPN or Public | All users with create permission | Required; unavailable choices explain why they can't be selected |
 | Cloud provider - AWS or IBM Cloud | All users with create permission | Required; available providers depend on network visibility and placement availability |
-| Placement availability | All users with create permission | Shows whether a matching cluster is available without exposing the selected cluster ID |
+| Placement availability | All users with create permission | Shows whether a matching cluster is available; automatic placement is the default |
+| Advanced cluster placement | Advanced users | Optional collapsed selector for one eligible cluster, filtered by network visibility and cloud provider |
 | Team owner | Team users | Proposed; current authorization is based on individual creator and gateway bindings |
 | Initial team members | Team users | Proposed; group access and team membership are not yet defined |
 | Validation and provisioning errors | All users with create permission | Keeps entered values and explains how to recover |

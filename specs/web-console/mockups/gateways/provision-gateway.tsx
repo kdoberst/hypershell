@@ -5,6 +5,9 @@ import {
   CardBody,
   CardHeader,
   CardTitle,
+  ClipboardCopy,
+  Content,
+  ExpandableSection,
   Form,
   FormGroup,
   Gallery,
@@ -12,10 +15,16 @@ import {
   HelperText,
   HelperTextItem,
   Label,
+  MenuToggle,
   PageSection,
+  Popover,
+  Select,
+  SelectList,
+  SelectOption,
   TextInput,
 } from "@patternfly/react-core";
 import { useState } from "react";
+import { OutlinedQuestionCircleIcon } from "@patternfly/react-icons";
 
 import awsLogo from "../../../../packages/gateway-management-ui/src/assets/aws-logo.svg";
 import ibmCloudLogo from "../../../../packages/gateway-management-ui/src/assets/ibm-cloud.svg";
@@ -97,14 +106,33 @@ function Choice({
 export function ProvisionGatewayMockup({
   showValidationErrors = false,
   showLocalDevelopment = false,
+  showAdvancedOptions = false,
 }: {
   showValidationErrors?: boolean;
   showLocalDevelopment?: boolean;
+  showAdvancedOptions?: boolean;
 }) {
   const [name, setName] = useState("");
   const [network, setNetwork] = useState<"public" | "vpn">("public");
   const [provider, setProvider] = useState<"aws" | "ibm">("ibm");
   const [localKind, setLocalKind] = useState(showLocalDevelopment);
+  const [advancedExpanded, setAdvancedExpanded] = useState(showAdvancedOptions);
+  const [clusterOpen, setClusterOpen] = useState(false);
+  const [cluster, setCluster] = useState<string>("");
+  const clusters = [
+    { id: "local-kind", name: "local-kind", provider: "Local development", region: "local", version: "0.8.2" },
+    { id: "ibm-us-east", name: "IBM US East", provider: "IBM Cloud", region: "us-east", version: "0.8.2" },
+    { id: "ibm-eu-de", name: "IBM EU Germany", provider: "IBM Cloud", region: "eu-de", version: "0.8.1" },
+    { id: "aws-us-east-1", name: "AWS US East", provider: "AWS", region: "us-east-1", version: "0.8.2" },
+  ];
+  const filteredClusters = clusters.filter(
+    (candidate) =>
+      localKind
+        ? candidate.id === "local-kind"
+        : candidate.provider === (provider === "ibm" ? "IBM Cloud" : "AWS") &&
+          (network === "public" || candidate.provider === "AWS"),
+  );
+  const selectedCluster = clusters.find((candidate) => candidate.id === cluster);
 
   return (
     <MockupTemplate
@@ -155,30 +183,36 @@ export function ProvisionGatewayMockup({
                   }}
                 />
               ) : null}
-              <Choice
-                name="placement"
-                value="public"
-                selected={!localKind && network === "public"}
-                title="Public"
-                description="Accessible through a public endpoint."
-                onChoose={() => {
-                  setLocalKind(false);
-                  setNetwork("public");
-                }}
-              />
-              <Choice
-                name="placement"
-                value="vpn"
-                selected={!localKind && network === "vpn"}
-                title="VPN"
-                description="For gateways that need to reach GitLab and other Red Hat internal services."
-                descriptionLabel="Red Hat VPN required"
-                onChoose={() => {
-                  setLocalKind(false);
-                  setNetwork("vpn");
-                  setProvider("aws");
-                }}
-              />
+              {!showLocalDevelopment ? (
+                <>
+                  <Choice
+                    name="placement"
+                    value="public"
+                    selected={!localKind && network === "public"}
+                    title="Public"
+                    description="Accessible through a public endpoint."
+                    onChoose={() => {
+                      setLocalKind(false);
+                      setNetwork("public");
+                      setCluster("");
+                    }}
+                  />
+                  <Choice
+                    name="placement"
+                    value="vpn"
+                    selected={!localKind && network === "vpn"}
+                    title="VPN"
+                    description="For gateways that need to reach GitLab and other Red Hat internal services."
+                    descriptionLabel="Red Hat VPN required"
+                    onChoose={() => {
+                      setLocalKind(false);
+                      setNetwork("vpn");
+                      setProvider("aws");
+                      setCluster("");
+                    }}
+                  />
+                </>
+              ) : null}
             </Gallery>
             <FormHelperText>
               <HelperText>
@@ -195,7 +229,7 @@ export function ProvisionGatewayMockup({
               </HelperText>
             </FormHelperText>
           </FormGroup>
-          {network ? (
+          {network && !localKind && !showLocalDevelopment ? (
             <FormGroup
               isRequired
               label="Cloud provider"
@@ -213,7 +247,10 @@ export function ProvisionGatewayMockup({
                   title="Amazon Web Services"
                   description="For workloads that rely heavily on AWS services or data."
                   icon={awsLogo}
-                  onChoose={() => setProvider("aws")}
+                  onChoose={() => {
+                    setProvider("aws");
+                    setCluster("");
+                  }}
                 />
                 <Choice
                   name="provider"
@@ -223,15 +260,93 @@ export function ProvisionGatewayMockup({
                   description="The default home for gateways. General-purpose workloads with no special network or data needs."
                   icon={ibmCloudLogo}
                   isDisabled={network === "vpn"}
-                  onChoose={() => setProvider("ibm")}
+                  onChoose={() => {
+                    setProvider("ibm");
+                    setCluster("");
+                  }}
                 />
               </Gallery>
             </FormGroup>
           ) : null}
-          <p>
-            A matching managed cluster is selected at random for the chosen
-            network and provider.
-          </p>
+          {(localKind || network) ? (
+            <ExpandableSection
+              toggleText="Advanced options"
+              onToggle={(_event, expanded) => setAdvancedExpanded(expanded)}
+              isExpanded={advancedExpanded}
+            >
+              <FormGroup
+                label={
+                  <span>
+                    Cluster{" "}
+                    <Popover
+                      aria-label="Why choose a specific cluster?"
+                      bodyContent="Automatic selection is recommended for most gateways. Select a specific cluster only when you need the gateway to run on that cluster."
+                    >
+                      <Button
+                        aria-label="Why choose a specific cluster?"
+                        variant="plain"
+                      >
+                        <OutlinedQuestionCircleIcon />
+                      </Button>
+                    </Popover>
+                  </span>
+                }
+                fieldId="cluster-placement"
+                fieldHelperText="Leave this set to Automatic selection to let HyperShell choose a matching cluster."
+              >
+                <Select
+                  id="cluster-placement"
+                  isOpen={clusterOpen}
+                  selected={cluster || "automatic"}
+                  toggle={(toggleRef) => (
+                    <MenuToggle
+                      ref={toggleRef}
+                      aria-label="Cluster"
+                      isExpanded={clusterOpen}
+                      isFullWidth
+                      onClick={() => setClusterOpen((open) => !open)}
+                    >
+                      {cluster
+                        ? clusters.find((candidate) => candidate.id === cluster)?.name
+                        : "Automatic selection"}
+                    </MenuToggle>
+                  )}
+                  onSelect={(_event, value) => {
+                    setCluster(value === "automatic" ? "" : String(value));
+                    setClusterOpen(false);
+                  }}
+                >
+                  <SelectList>
+                    <SelectOption value="automatic">Automatic selection</SelectOption>
+                    {filteredClusters.map((candidate) => (
+                      <SelectOption key={candidate.id} value={candidate.id}>
+                        {candidate.name} ({candidate.provider}, {candidate.region})
+                      </SelectOption>
+                    ))}
+                  </SelectList>
+                </Select>
+                {selectedCluster ? (
+                  <Card isPlain>
+                    <CardBody>
+                      <Content component="p">
+                        <strong>{selectedCluster.name}</strong>
+                        <br />
+                        OpenShell version: {selectedCluster.version}
+                        <br />
+                        Provider: {selectedCluster.provider}
+                        <br />
+                        Region: {selectedCluster.region}
+                      </Content>
+                      <Content component="p">CLI command</Content>
+                      <ClipboardCopy isCode isReadOnly>
+                        {`openshell gateway create --name ${name || "<gateway-name>"} --cluster ${selectedCluster.id}`}
+                      </ClipboardCopy>
+                    </CardBody>
+                  </Card>
+                ) : null}
+              </FormGroup>
+            </ExpandableSection>
+          ) : null}
           <ActionGroup>
             <Button type="submit" variant="primary">
               Provision gateway

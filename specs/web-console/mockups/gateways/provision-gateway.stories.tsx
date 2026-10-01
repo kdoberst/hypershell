@@ -22,3 +22,7 @@ export const ValidationErrors: Story = {
 export const LocalDevelopment: Story = {
   args: { showLocalDevelopment: true },
 };
+
+export const AdvancedClusterSelection: Story = {
+  args: { showAdvancedOptions: true },
+};
