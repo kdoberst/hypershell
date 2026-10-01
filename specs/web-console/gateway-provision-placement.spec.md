@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the placement choices presented while provisioning an OpenShell gateway and the server-side resolution of those choices to a concrete `ManagedCluster`. The provision form SHALL let a user choose exactly one network visibility—VPN or public. Public placement SHALL support AWS and IBM Cloud. VPN placement SHALL support AWS only. The client SHALL submit placement intent rather than a cluster identifier. The backend SHALL randomly select a matching eligible cluster and persist its identifier on the created gateway.
+Define the placement choices presented while provisioning an OpenShell gateway and the server-side resolution of those choices to a concrete `ManagedCluster`. The provision form SHALL let a user choose exactly one network visibility - VPN or public. Public placement SHALL support AWS and IBM Cloud. VPN placement SHALL support AWS only. The form SHALL default to automatic placement, while advanced users MAY select one matching cluster explicitly. The backend SHALL randomly select a matching eligible cluster when no cluster is selected and persist its identifier on the created gateway.
 
 ## Requirements
 
@@ -14,7 +14,7 @@ The gateway provision request SHALL contain the gateway name and one of these pl
 - `{ network: "public", provider: "aws" | "ibm" }`
 - `{ mode: "local-kind" }`
 
-The client SHALL NOT submit a user-selected `cluster_id`. The backend SHALL resolve and assign the concrete `cluster_id` before creating the gateway.
+The client SHALL omit `cluster_id` for automatic placement. When an individual cluster is selected, the client SHALL submit its stable `cluster_id`. The backend SHALL validate the selected cluster against the requested network, provider, registration, and connection state before creating the gateway.
 
 #### Scenario: Public IBM placement is submitted as intent
 
@@ -37,7 +37,50 @@ The client SHALL NOT submit a user-selected `cluster_id`. The backend SHALL reso
 
 The provision form SHALL present VPN and Public as mutually exclusive choices. The form SHALL require exactly one network visibility before submission. Selecting one visibility SHALL clear the other visibility.
 
-The form SHALL NOT present the former cluster selector.
+The form SHALL present an Advanced options section collapsed by default. The section SHALL contain an optional searchable single-select cluster control. The control SHALL offer Automatic selection as the default value and SHALL NOT require a cluster choice.
+
+The Cluster field SHALL provide a help icon that opens a popover. The popover SHALL explain that Automatic selection is recommended for most gateways and that users should select a specific cluster only when they have a specific need to provision on that cluster.
+
+The cluster control SHALL display the cluster name and provider and region context where available. It SHALL NOT offer cluster creation or registration.
+
+When a specific cluster is selected, Advanced options SHALL show that cluster's OpenShell version and region, along with the equivalent CLI command for creating a gateway on the selected cluster. The cluster details and command SHALL remain hidden when Automatic selection is active.
+
+#### Scenario: Selected cluster details are shown
+
+- GIVEN the user expands Advanced options
+- AND selects a managed cluster
+- WHEN the cluster selection is accepted
+- THEN the form SHALL show the cluster's name, OpenShell version, provider, and region
+- AND the form SHALL show the CLI command for creating a gateway on that cluster
+
+#### Scenario: Automatic placement hides cluster details
+
+- GIVEN the user selects Automatic selection
+- WHEN the Advanced options content renders
+- THEN no individual cluster details or cluster-specific CLI command SHALL be shown
+
+#### Scenario: Advanced cluster selection is hidden by default
+
+- GIVEN the user opens the provision form
+- WHEN the form renders
+- THEN the Advanced options section SHALL be collapsed
+- AND the cluster selector SHALL not be visible until the user expands the section
+- AND automatic placement SHALL remain active
+
+#### Scenario: User selects a specific cluster
+
+- GIVEN the user expands Advanced options
+- AND selects a matching managed cluster
+- WHEN the user submits the form
+- THEN the request SHALL contain that cluster's stable `cluster_id`
+- AND the backend SHALL provision the gateway on that cluster
+
+#### Scenario: User returns to automatic placement
+
+- GIVEN the user selected a specific managed cluster
+- WHEN the user selects Automatic selection
+- THEN the request SHALL omit `cluster_id`
+- AND the backend SHALL apply the existing random matching-cluster rules
 
 #### Scenario: Network visibility is required
 
@@ -93,6 +136,8 @@ IBM Cloud SHALL be selected by default when Public becomes active. When VPN beco
 
 The form SHALL obtain placement availability from current managed-cluster data. Each managed cluster used for placement SHALL identify its provider and supported network visibility in backend-owned placement data. AWS SHALL support Public and VPN placement. IBM Cloud SHALL support Public placement only. For each supported network and provider pair, availability SHALL require at least one registered cluster with a connected control plane that matches both choices.
 
+When the Advanced options section is expanded, the cluster control SHALL filter its options by the currently selected network and provider. Changing either choice SHALL clear a selected cluster that no longer matches and SHALL return the control to Automatic selection. The control SHALL show an explicit no-match state when no eligible cluster matches the active filters.
+
 The form SHALL disable a provider for the selected network when no eligible cluster matches that pair. When neither provider is available for a network, the form SHALL disable that network choice. Disabled controls SHALL communicate why the placement is unavailable.
 
 Placement availability SHALL NOT depend on CPU, memory, pod usage, or other capacity data.
@@ -131,9 +176,26 @@ A placement pair that becomes unavailable before submission SHALL be rejected by
 - WHEN the provider controls render
 - THEN IBM Cloud SHALL remain selectable
 
+#### Scenario: Cluster options follow placement filters
+
+- GIVEN Public and IBM Cloud are selected
+- AND eligible AWS and IBM Cloud clusters exist
+- WHEN the user expands Advanced options
+- THEN only eligible IBM Cloud clusters SHALL be listed
+- AND AWS clusters SHALL not be listed
+
+#### Scenario: Changing filters clears an incompatible cluster
+
+- GIVEN the user selected an AWS cluster
+- WHEN the user changes the provider to IBM Cloud
+- THEN the selected AWS cluster SHALL be cleared
+- AND the control SHALL return to Automatic selection
+
 ### Requirement: GP-05 -- Local-kind Development Placement
 
 When the platform is running in the Kind development environment and the registered `local-kind` cluster is connected, and no managed placement is available, the form SHALL expose a **Use local-kind** option. The option SHALL NOT be shown when an AWS or IBM Cloud managed placement is available, or outside the Kind development environment.
+
+When local-kind is the active development placement, the form SHALL show only the selected local-development card. It SHALL NOT show Public, VPN, cloud-provider, Advanced options, or managed-cluster controls.
 
 Local-kind SHALL be mutually exclusive with VPN and Public. Local-kind SHALL be selected by default only when no managed placement is available.
 
