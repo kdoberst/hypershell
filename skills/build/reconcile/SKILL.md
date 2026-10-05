@@ -16,6 +16,27 @@ description: >
 Autonomous code reconciliation against the spec corpus. Orchestrates all other
 skills into a single convergence loop.
 
+## UI completion contract
+
+An FE wave that adds or materially changes a page MUST create its production
+Storybook story in the same implementation pass. Before reporting or recording
+the FE gap as done, read and execute `skills/build/ui-build-gate/SKILL.md` and
+continue iterating until `visual_parity_gate.py validate` exits zero. Pending
+parity evidence is not a terminal status. Return `Blocked` only for an external
+failure after safe recovery attempts.
+
+If inspection finds a mismatch, edit production code in the current task and
+repeat capture and inspection. Do not report the mismatch as remaining work.
+Unrelated validation failures do not authorize stopping the parity loop.
+
+Production data and Storybook fixture data MUST remain separate. Read
+`skills/build/ui-build-gate/references/deterministic-story-harness.md`. Runtime
+routes/containers load every dynamic value from real application hooks,
+loaders, and composition adapters; production views receive typed data props;
+stories alone supply deterministic fixtures. Run
+`check_production_data_boundary.py` before visual capture. Do not close an FE
+gap when production is driven by mockup scenarios or hard-coded resource data.
+
 ## User Input
 
 ```text
@@ -100,6 +121,15 @@ For each wave:
 5. Re-gap analysis for this wave's items (max 3 retries)
 6. Update `RECONCILE.md`: mark items done, update coverage, update date/commit
 7. Commit `RECONCILE.md` with code changes
+
+For any FE wave with web-console UI changes, read and execute
+`skills/build/ui-build-gate/SKILL.md` after the production component and its
+production story render together. Do not
+continue to Phase 7, update the FE gap to done, or report the wave complete
+until its `visual_parity_gate.py validate` command exits zero. Record the
+manifest path in `RECONCILE.md`. A production build, Storybook build, test,
+source review, or screenshot command without the validated manifest does not
+close the FE gap.
 
 ### Phase 7-8: Report & Self-Review
 
