@@ -11,6 +11,27 @@ description: >
 
 Implement spec-driven changes across all HyperShell platform components using a wave-based pipeline.
 
+## UI completion contract
+
+For web-console UI, create the production Storybook story in the same wave and
+implementation pass as the production component. Before any completion report,
+read and execute `skills/build/ui-build-gate/SKILL.md` and continue iterating
+until `visual_parity_gate.py validate` exits zero. Pending parity evidence is
+not a terminal status. Return `Blocked` only for an external failure after safe
+recovery attempts.
+
+If inspection finds a mismatch, edit production code in the current task and
+repeat capture and inspection. Do not report the mismatch as remaining work.
+Unrelated validation failures do not authorize stopping the parity loop.
+
+Production data and Storybook fixture data MUST remain separate. Read
+`skills/build/ui-build-gate/references/deterministic-story-harness.md`. Runtime
+routes/containers load every dynamic value from real application hooks,
+loaders, and composition adapters; production views receive typed data props;
+stories alone supply deterministic fixtures. Run
+`check_production_data_boundary.py` before visual capture. A production view
+driven by mockup scenario names or hard-coded resource data is not implemented.
+
 ## User Input
 
 ```text
@@ -55,6 +76,14 @@ integration to fit the production application's needs. PatternFly components
 shown in the mockup are recommendations; production implementation SHALL
 follow the repository's UI standards and the application's technical
 boundaries.
+
+For every new or materially changed web-console page:
+- Add a production Storybook story that renders the real production component.
+- Ensure the approved mockup story exists; create it before production implementation when it does not.
+- Expose matching story names and equivalent deterministic fixtures for every materially different state.
+- Capture the mockup and production stories at the same desktop and narrow viewport sizes.
+- Compare the captures. Treat any unintended visual difference as an implementation gap.
+- Do not mark the UI work complete until the captures match, or the owning spec documents each intentional difference.
 
 This is the **desired state**. Everything else is measured against it.
 
@@ -135,6 +164,80 @@ Gateway         CLI         partial     get/list implemented, delete missing
 - Run e2e test suite: `E2E_INFRA_DRIVER=kind bash tests/e2e/e2e-openshell.sh`
   (OpenShift: `E2E_INFRA_DRIVER=openshift`; pull-request CI is the ephemeral
   PR environment workflow. `components/pr-test/e2e-openshell.sh` is deprecated.)
+
+For any wave containing web-console UI work, completion is also gated on the
+Storybook visual-parity check above. A TypeScript build, lint pass, or Storybook
+build alone is insufficient.
+
+#### Mandatory Storybook screenshot hard stop
+
+Read and execute `skills/build/ui-build-gate/SKILL.md` after the production
+component and its production story render together. This pipeline must wait
+for its terminal state. Do not mark
+the UI wave complete unless `visual_parity_gate.py validate` exits zero for
+the current task's manifest. Include that manifest path in the wave handoff.
+
+This is an interactive implementation gate, not a post-build report or CI
+check.
+
+The production story is not evidence unless it renders the real production
+component with deterministic providers and fixtures. A placeholder story,
+story that throws because a provider is absent, story that waits on a live
+API, or story that covers only the default state is a failed implementation
+and must be fixed before capture.
+
+For every new or materially changed web-console page or component:
+
+1. Build the production Storybook and the approved mockup Storybook.
+2. Capture the equivalent production and mockup stories from Storybook at the
+   same desktop viewport.
+3. Capture the equivalent production and mockup stories from Storybook at the
+   same narrow viewport.
+4. Use the `view_image` tool to open and visually inspect each of the four
+   image files. Inspect them as pairs: production desktop vs mockup desktop and
+   production narrow vs mockup narrow. Looking at source code, trusting a
+   screenshot command, or merely listing image files does not satisfy this step.
+5. Resolve every unexplained structural or visual difference in code or in the
+   owning spec before continuing. Fixture values, names, counts, timestamps,
+   and other data-dependent content MAY differ when the content type,
+   hierarchy, and rendered treatment are equivalent.
+
+Do not treat source inspection, a Storybook build, a TypeScript check, lint,
+tests, or a running application as a substitute for the four Storybook
+captures and pairwise review.
+
+Do not mark the UI wave complete, stop implementation, or report completion
+while any capture is missing, blank, still loading, taken from a non-Storybook
+route, or differs from its paired mockup capture without a spec-backed
+documented exception.
+
+If you have not called `view_image` for all four captures during this task, the
+visual gate is not complete. Continue working; do not hand off as incomplete
+merely because the remaining step is review work.
+
+Before sending the final response, verify every item in this section in the
+current task. If any item is false, continue the implementation loop. Do not
+send an `Implemented, incomplete` status for missing parity work. Use
+`Blocked` only when an external failure prevents capture or image inspection
+after all safe in-scope recovery attempts.
+
+The wave handoff MUST record:
+
+- production Storybook story URL or story id;
+- approved mockup Storybook story URL or story id;
+- desktop viewport and capture paths for both stories;
+- narrow viewport and capture paths for both stories;
+- pairwise review result;
+- every fixed or spec-backed intentional difference; data-value differences do
+  not require documentation when the content type and visual treatment match.
+
+Hard completion rule for web-console UI:
+
+- Do not mark the wave complete or report the feature complete until the production story exists, renders the real production code, covers all implemented material states, and passes the Storybook build.
+- When an approved mockup exists, do not mark the wave complete until desktop and narrow production/mockup captures have been compared.
+- The comparison MUST verify parity in page structure, section order, content and labels, design and colors, background treatments, spacing, typography hierarchy, controls, icons, status treatments, navigation, accessibility affordances, and responsive stacking.
+- Treat every unexplained difference as an implementation gap. Do not mark the wave complete until the production story matches the mockup or the owning spec documents the intentional difference.
+- Record the story path, state coverage, build command and result, and visual-comparison result in the wave handoff.
 
 Each wave is a gate. Do not start downstream work against an unstable upstream.
 
