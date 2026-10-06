@@ -108,15 +108,19 @@ The initial route model SHALL include:
 ```text
 /login
 /
+/gateways
 /gateways/new
 /gateways/:gatewayId
+/dashboard
+/dashboard/reliability
+/metrics
 ```
 
 Removed `/admin` paths and the former directory experience SHALL NOT be retained as aliases or redirects. Unsupported paths SHALL use the standard not-found experience so the route model remains unambiguous.
 
 The `gatewayId` SHALL be included in gateway-detail query keys, mutations, authorization requests, breadcrumbs, and relevant telemetry dimensions. Route presence, separate shells, and hidden controls SHALL NOT be treated as authorization enforcement. The API SHALL independently authorize every operation and enforce the relationships and scope required by `standards/security/security.spec.md`.
 
-**Verification:** Inspect route definitions and query keys. Confirm that `/` is the only gateway collection, provides provisioning, and does not expose a separate directory, administration shell, or cluster collection. Refresh each resource collection and verify that its query reruns without resetting table state. Attempt unauthorized gateway reads and mutations by changing route parameters and request bodies; the server rejects the operation without exposing protected data.
+**Verification:** Run the route-contract consistency check and inspect route definitions and query keys. Confirm that `/` renders the homepage and `/gateways` renders the gateway collection with provisioning access, without exposing a separate administration shell or cluster collection. Refresh each resource collection and verify that its query reruns without resetting table state. Attempt unauthorized gateway reads and mutations by changing route parameters and request bodies; the server rejects the operation without exposing protected data.
 
 ### Requirement WEB-ARCH-03: Source and Runtime Boundaries
 
