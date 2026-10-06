@@ -22,8 +22,6 @@ import {
   ListItem,
   PageSection,
   Spinner,
-  Stack,
-  StackItem,
   Title,
 } from "@patternfly/react-core";
 import {
@@ -51,7 +49,7 @@ export interface HomePageData {
   failedSources: readonly string[];
   isAdmin: boolean;
 }
-export function HomePageSurface({ data }: { data: HomePageData }) {
+export function HomePage({ data }: { data: HomePageData }) {
   const gatewayMetric = data.metrics.find(
     (m) => m.id === "gateways" || m.id === "gateway-metrics",
   );
@@ -69,34 +67,31 @@ export function HomePageSurface({ data }: { data: HomePageData }) {
     data.failedSources.includes("platform-inventory") || !inventory;
   return (
     <>
-      <PageSection
-        data-page-region="header"
-        hasBodyWrapper={false}
-        variant="default"
-      >
+    <PageSection hasBodyWrapper={false}>
         <Title headingLevel="h1">Welcome to HyperShell</Title>
         <Content>A friendly starting point for your HyperShell work.</Content>
       </PageSection>
-      <PageSection
-        data-page-region="body"
-        hasBodyWrapper={false}
-        isFilled
-        variant="secondary"
-      >
+    <PageSection
+      hasBodyWrapper={false}
+      isFilled
+      style={{
+        backgroundColor:
+          "var(--pf-t--global--background--color--secondary--default)",
+      }}
+      variant="secondary"
+    >
         <Grid hasGutter>
           <GridItem span={12}>
             <Card>
               <CardBody>
-                <Content>
-                  <Title headingLevel="h2" size="xl">
-                    Pick a gateway. Ship your sandboxes.
-                  </Title>
-                  <p className="pf-v6-u-pt-lg pf-v6-u-pb-lg">
-                    HyperShell runs OpenShell gateways across clusters and
-                    clouds for you. Choose where your workload belongs and get
-                    to a running gateway in just a few steps.
-                  </p>
-                </Content>
+                <Title headingLevel="h2" size="xl">
+                  Pick a gateway. Ship your sandboxes.
+                </Title>
+                <p className="pf-v6-u-py-lg">
+                  HyperShell runs OpenShell gateways across clusters and clouds
+                  for you. Choose where your workload belongs and get to a
+                  running gateway in just a few steps.
+                </p>
                 <Button component="a" href="/gateways/new" variant="primary">
                   Provision gateway
                 </Button>
@@ -160,53 +155,48 @@ export function HomePageSurface({ data }: { data: HomePageData }) {
               {attention.length ? (
                 <CardBody>
                   <List>
-                    {attention.map((gateway) => {
-                      const gatewayFailed = /fail|error/i.test(
-                        `${String(gateway.status)} ${String(gateway.phase)}`,
-                      );
-                      return (
-                        <ListItem key={gateway.id}>
-                          <Flex
-                            justifyContent={{
-                              default: "justifyContentSpaceBetween",
-                            }}
-                          >
-                            <FlexItem>
-                              <Button
-                                component="a"
-                                href={`/gateways/${gateway.id}`}
-                                variant="link"
-                              >
-                                {gateway.name}
-                              </Button>
-                              <Content component="small">
-                                {gatewayFailed
-                                  ? "Provisioning failed"
-                                  : "Connection health is degraded"}
-                              </Content>
-                            </FlexItem>
-                            <Flex
-                              alignItems={{ default: "alignItemsCenter" }}
-                              gap={{ default: "gapXs" }}
+                    {attention.map((gateway) => (
+                      <ListItem key={gateway.id}>
+                        <Flex
+                          justifyContent={{
+                            default: "justifyContentSpaceBetween",
+                          }}
+                        >
+                          <FlexItem>
+                            <Button
+                              component="a"
+                              href={`/gateways/${gateway.id}`}
+                              variant="link"
                             >
-                              <Icon
-                                status={gatewayFailed ? "danger" : "warning"}
-                                title={gatewayFailed ? "Failed" : "Degraded"}
-                              >
-                                {gatewayFailed ? (
-                                  <ExclamationCircleIcon aria-hidden />
-                                ) : (
-                                  <ExclamationTriangleIcon aria-hidden />
-                                )}
-                              </Icon>
-                              <span>
-                                {gatewayFailed ? "Failed" : "Degraded"}
-                              </span>
-                            </Flex>
+                              {gateway.name}
+                            </Button>
+                            <Content component="small">
+                              {/fail|error/i.test(
+                                `${String(gateway.status)} ${String(gateway.phase)}`,
+                              )
+                                ? "Provisioning failed"
+                                : "Connection health is degraded"}
+                            </Content>
+                          </FlexItem>
+                          <Flex
+                            alignItems={{ default: "alignItemsCenter" }}
+                            gap={{ default: "gapXs" }}
+                          >
+                            <Icon
+                              status={failed ? "danger" : "warning"}
+                              title={failed ? "Failed" : "Degraded"}
+                            >
+                              {failed ? (
+                                <ExclamationCircleIcon aria-hidden />
+                              ) : (
+                                <ExclamationTriangleIcon aria-hidden />
+                              )}
+                            </Icon>
+                            <span>{failed ? "Failed" : "Degraded"}</span>
                           </Flex>
-                        </ListItem>
-                      );
-                    })}
+                        </Flex>
+                      </ListItem>
+                    ))}
                   </List>
                 </CardBody>
               ) : null}
@@ -233,16 +223,12 @@ export function HomePageSurface({ data }: { data: HomePageData }) {
                     <p>Cluster availability could not be loaded.</p>
                   </>
                 ) : (
-                  <Stack hasGutter>
-                    <StackItem>
-                      <p>All {inventory.value} clusters are up and running</p>
-                    </StackItem>
-                    <StackItem>
-                      <Content component="small">
-                        Your gateways are running on healthy clusters.
-                      </Content>
-                    </StackItem>
-                  </Stack>
+                  <>
+                    <p>All {inventory.value} clusters are up and running</p>
+                    <Content component="small">
+                      Your gateways are running on healthy clusters.
+                    </Content>
+                  </>
                 )}
               </CardBody>
             </Card>
@@ -256,67 +242,61 @@ export function HomePageSurface({ data }: { data: HomePageData }) {
                   </CardTitle>
                 </CardHeader>
                 <CardBody>
-                  <Stack hasGutter>
-                    <StackItem>
-                      <DescriptionList columnModifier={{ default: "3Col" }}>
-                        <DescriptionListGroup>
-                          <DescriptionListTerm>
-                            {gatewayMetric?.value ?? "-"}
-                          </DescriptionListTerm>
-                          <DescriptionListDescription>
-                            gateways
-                          </DescriptionListDescription>
-                        </DescriptionListGroup>
-                        <DescriptionListGroup>
-                          <DescriptionListTerm>
-                            {gatewayMetric?.status?.provisioning ?? "-"}
-                          </DescriptionListTerm>
-                          <DescriptionListDescription>
-                            <Label
-                              color="purple"
-                              icon={<ExclamationCircleIcon />}
-                              variant="outline"
-                            >
-                              Provisioning
-                            </Label>
-                          </DescriptionListDescription>
-                        </DescriptionListGroup>
-                        <DescriptionListGroup>
-                          <DescriptionListTerm>
-                            {gatewayMetric?.status?.failed ?? "-"}
-                          </DescriptionListTerm>
-                          <DescriptionListDescription>
-                            <Label
-                              color="red"
-                              icon={<ExclamationCircleIcon />}
-                              variant="outline"
-                            >
-                              Failed
-                            </Label>
-                          </DescriptionListDescription>
-                        </DescriptionListGroup>
-                        <DescriptionListGroup>
-                          <DescriptionListTerm>
-                            {sandbox?.value ?? "-"}
-                          </DescriptionListTerm>
-                          <DescriptionListDescription>
-                            active sandboxes
-                          </DescriptionListDescription>
-                        </DescriptionListGroup>
-                      </DescriptionList>
-                    </StackItem>
-                    <StackItem>
-                      <Flex
-                        alignItems={{ default: "alignItemsCenter" }}
-                        gap={{ default: "gapXs" }}
-                      >
-                        <Icon status="danger" title="Clusters healthy">
-                          <ExclamationCircleIcon aria-hidden />
-                        </Icon>
-                        <span>5 of 6 clusters healthy</span>
-                      </Flex>
-                    </StackItem>
-                  </Stack>
+                  <DescriptionList columnModifier={{ default: "3Col" }}>
+                    <DescriptionListGroup>
+                      <DescriptionListTerm>
+                        {gatewayMetric?.value ?? "-"}
+                      </DescriptionListTerm>
+                      <DescriptionListDescription>
+                        gateways
+                      </DescriptionListDescription>
+                    </DescriptionListGroup>
+                    <DescriptionListGroup>
+                      <DescriptionListTerm>
+                        {gatewayMetric?.status?.provisioning ?? "-"}
+                      </DescriptionListTerm>
+                      <DescriptionListDescription>
+                        <Label
+                          color="purple"
+                          icon={<ExclamationCircleIcon />}
+                          variant="outline"
+                        >
+                          Provisioning
+                        </Label>
+                      </DescriptionListDescription>
+                    </DescriptionListGroup>
+                    <DescriptionListGroup>
+                      <DescriptionListTerm>
+                        {gatewayMetric?.status?.failed ?? "-"}
+                      </DescriptionListTerm>
+                      <DescriptionListDescription>
+                        <Label
+                          color="red"
+                          icon={<ExclamationCircleIcon />}
+                          variant="outline"
+                        >
+                          Failed
+                        </Label>
+                      </DescriptionListDescription>
+                    </DescriptionListGroup>
+                    <DescriptionListGroup>
+                      <DescriptionListTerm>
+                        {sandbox?.value ?? "-"}
+                      </DescriptionListTerm>
+                      <DescriptionListDescription>
+                        active sandboxes
+                      </DescriptionListDescription>
+                    </DescriptionListGroup>
+                  </DescriptionList>
+                  <Flex
+                    alignItems={{ default: "alignItemsCenter" }}
+                    gap={{ default: "gapXs" }}
+                  >
+                    <Icon status="danger" title="Clusters healthy">
+                      <ExclamationCircleIcon aria-hidden />
+                    </Icon>
+                    <span>5 of 6 clusters healthy</span>
+                  </Flex>
                 </CardBody>
                 <CardFooter>
                   <Button
@@ -397,5 +377,5 @@ export function HomePageContainer() {
     failedSources: metrics.data?.failedSources ?? [],
     isAdmin: session.data?.roles.includes("platform:admin") ?? false,
   };
-  return <HomePageSurface data={data} />;
+  return <HomePage data={data} />;
 }

@@ -34,7 +34,7 @@ import {
   ServerAltIcon,
 } from "@patternfly/react-icons";
 
-import { MockupShell } from "../shell/mockup-template";
+import { MockupTemplate } from "../shell/mockup-template";
 
 export type HomepageState =
   | "loaded"
@@ -62,10 +62,7 @@ function StatusHeading({
   const StatusIcon = statusIcon[tone];
 
   return (
-    <Flex
-      alignItems={{ default: "alignItemsCenter" }}
-      gap={{ default: "gapSm" }}
-    >
+    <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
       <FlexItem>
         <Icon status={tone} title={tone}>
           <StatusIcon aria-hidden />
@@ -94,10 +91,7 @@ function HomepageCard({
   return (
     <Card>
       <CardHeader>
-        <Flex
-          alignItems={{ default: "alignItemsCenter" }}
-          gap={{ default: "gapSm" }}
-        >
+        <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
           <FlexItem>{icon}</FlexItem>
           <FlexItem>
             <CardTitle>{title}</CardTitle>
@@ -119,9 +113,7 @@ function WelcomeCard() {
             Pick a gateway. Ship your sandboxes.
           </Title>
           <p className="pf-v6-u-pt-lg pf-v6-u-pb-lg">
-            HyperShell runs OpenShell gateways across clusters and clouds for
-            you. Choose where your workload belongs and get to a running gateway
-            in just a few steps.
+            HyperShell runs OpenShell gateways across clusters and clouds for you. Choose where your workload belongs and get to a running gateway in just a few steps.
           </p>
         </Content>
         <Button component="a" href="/gateways/new" variant="primary">
@@ -135,10 +127,7 @@ function WelcomeCard() {
 function YourGatewaysCard() {
   return (
     <HomepageCard icon={<CubesIcon />} title="Your gateways">
-      <Flex
-        alignItems={{ default: "alignItemsBaseline" }}
-        gap={{ default: "gapMd" }}
-      >
+      <Flex alignItems={{ default: "alignItemsBaseline" }} gap={{ default: "gapMd" }}>
         <FlexItem>
           <Title headingLevel="h3" size="2xl">
             5
@@ -162,9 +151,7 @@ function NeedsAttentionCard({ state }: { state: HomepageState }) {
   if (state === "partial") {
     return (
       <HomepageCard
-        icon={
-          <ExclamationCircleIcon color="var(--pf-t--global--color--status--danger--default)" />
-        }
+        icon={<ExclamationCircleIcon color="var(--pf-t--global--color--status--danger--default)" />}
         title="Needs attention"
       >
         <Label color="red">Gateway data unavailable</Label>
@@ -176,9 +163,7 @@ function NeedsAttentionCard({ state }: { state: HomepageState }) {
   if (state === "noAttention") {
     return (
       <HomepageCard
-        icon={
-          <CheckCircleIcon color="var(--pf-t--global--color--status--success--default)" />
-        }
+        icon={<CheckCircleIcon color="var(--pf-t--global--color--status--success--default)" />}
         showBody={false}
         title="All gateways are healthy"
       >
@@ -189,29 +174,20 @@ function NeedsAttentionCard({ state }: { state: HomepageState }) {
 
   return (
     <HomepageCard
-      icon={
-        <ExclamationCircleIcon color="var(--pf-t--global--color--status--danger--default)" />
-      }
+      icon={<ExclamationCircleIcon color="var(--pf-t--global--color--status--danger--default)" />}
       title="Needs attention"
     >
       <List>
         <ListItem>
           <Flex justifyContent={{ default: "justifyContentSpaceBetween" }}>
             <FlexItem>
-              <Button
-                component="a"
-                href="/gateways/research-gateway"
-                variant="link"
-              >
+              <Button component="a" href="/gateways/research-gateway" variant="link">
                 research-gateway
               </Button>
               <Content component="small">Connection health is degraded</Content>
             </FlexItem>
             <FlexItem>
-              <Flex
-                alignItems={{ default: "alignItemsCenter" }}
-                gap={{ default: "gapXs" }}
-              >
+              <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapXs" }}>
                 <Icon status="warning" title="Degraded">
                   <ExclamationTriangleIcon aria-hidden />
                 </Icon>
@@ -223,20 +199,13 @@ function NeedsAttentionCard({ state }: { state: HomepageState }) {
         <ListItem>
           <Flex justifyContent={{ default: "justifyContentSpaceBetween" }}>
             <FlexItem>
-              <Button
-                component="a"
-                href="/gateways/team-gateway"
-                variant="link"
-              >
+              <Button component="a" href="/gateways/team-gateway" variant="link">
                 team-gateway
               </Button>
               <Content component="small">Provisioning failed</Content>
             </FlexItem>
             <FlexItem>
-              <Flex
-                alignItems={{ default: "alignItemsCenter" }}
-                gap={{ default: "gapXs" }}
-              >
+              <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapXs" }}>
                 <Icon status="danger" title="Failed">
                   <ExclamationCircleIcon aria-hidden />
                 </Icon>
@@ -289,25 +258,23 @@ function ClusterAvailabilityCard({ state }: { state: HomepageState }) {
           <StackItem>
             <List>
               <ListItem>
-                <Flex
-                  justifyContent={{ default: "justifyContentSpaceBetween" }}
-                >
+                <Flex justifyContent={{ default: "justifyContentSpaceBetween" }}>
                   <FlexItem>{clusterState.name}</FlexItem>
-                  <FlexItem>
-                    <Flex
-                      alignItems={{ default: "alignItemsCenter" }}
-                      gap={{ default: "gapXs" }}
+                <FlexItem>
+                  <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapXs" }}>
+                    <Icon
+                      status={clusterState.tone}
+                      title="Unavailable"
                     >
-                      <Icon status={clusterState.tone} title="Unavailable">
-                        {clusterState.tone === "danger" ? (
-                          <ExclamationCircleIcon aria-hidden />
-                        ) : (
-                          <ExclamationTriangleIcon aria-hidden />
-                        )}
-                      </Icon>
-                      <span>Unavailable</span>
-                    </Flex>
-                  </FlexItem>
+                      {clusterState.tone === "danger" ? (
+                        <ExclamationCircleIcon aria-hidden />
+                      ) : (
+                        <ExclamationTriangleIcon aria-hidden />
+                      )}
+                    </Icon>
+                    <span>Unavailable</span>
+                  </Flex>
+                </FlexItem>
                 </Flex>
                 <Content component="small">{clusterState.reason}</Content>
               </ListItem>
@@ -325,9 +292,7 @@ function ClusterAvailabilityCard({ state }: { state: HomepageState }) {
             <p>All 6 clusters are up and running</p>
           </StackItem>
           <StackItem>
-            <Content component="small">
-              Your gateways are running on healthy clusters.
-            </Content>
+            <Content component="small">Your gateways are running on healthy clusters.</Content>
           </StackItem>
         </Stack>
       )}
@@ -341,22 +306,12 @@ function PlatformOverviewCard({ state }: { state: HomepageState }) {
       footer={
         <Flex gap={{ default: "gapLg" }}>
           <FlexItem>
-            <Button
-              component="a"
-              href="/dashboard"
-              icon={<ExternalLinkAltIcon />}
-              variant="link"
-            >
+            <Button component="a" href="/dashboard" icon={<ExternalLinkAltIcon />} variant="link">
               Operational dashboard
             </Button>
           </FlexItem>
           <FlexItem>
-            <Button
-              component="a"
-              href="/dashboard/reliability"
-              icon={<ExternalLinkAltIcon />}
-              variant="link"
-            >
+            <Button component="a" href="/dashboard/reliability" icon={<ExternalLinkAltIcon />} variant="link">
               Reliability dashboard
             </Button>
           </FlexItem>
@@ -373,9 +328,7 @@ function PlatformOverviewCard({ state }: { state: HomepageState }) {
             <DescriptionList columnModifier={{ default: "3Col", md: "3Col" }}>
               <DescriptionListGroup>
                 <DescriptionListTerm>42</DescriptionListTerm>
-                <DescriptionListDescription>
-                  gateways
-                </DescriptionListDescription>
+                <DescriptionListDescription>gateways</DescriptionListDescription>
               </DescriptionListGroup>
               <DescriptionListGroup>
                 <DescriptionListTerm>5</DescriptionListTerm>
@@ -403,18 +356,13 @@ function PlatformOverviewCard({ state }: { state: HomepageState }) {
               </DescriptionListGroup>
               <DescriptionListGroup>
                 <DescriptionListTerm>128</DescriptionListTerm>
-                <DescriptionListDescription>
-                  active sandboxes
-                </DescriptionListDescription>
+                <DescriptionListDescription>active sandboxes</DescriptionListDescription>
               </DescriptionListGroup>
             </DescriptionList>
           )}
         </StackItem>
         <StackItem>
-          <Flex
-            alignItems={{ default: "alignItemsCenter" }}
-            gap={{ default: "gapXs" }}
-          >
+          <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapXs" }}>
             <Icon
               status={state === "partial" ? "danger" : "danger"}
               title={state === "partial" ? "Unavailable" : "Clusters healthy"}
@@ -422,9 +370,7 @@ function PlatformOverviewCard({ state }: { state: HomepageState }) {
               <ExclamationCircleIcon aria-hidden />
             </Icon>
             <span>
-              {state === "partial"
-                ? "Cluster health unavailable"
-                : "5 of 6 clusters healthy"}
+              {state === "partial" ? "Cluster health unavailable" : "5 of 6 clusters healthy"}
             </span>
           </Flex>
         </StackItem>
@@ -437,11 +383,7 @@ function SlackCard() {
   return (
     <Card>
       <CardBody>
-        <Flex
-          alignItems={{ default: "alignItemsCenter" }}
-          gap={{ default: "gapLg" }}
-          justifyContent={{ default: "justifyContentSpaceBetween" }}
-        >
+        <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapLg" }} justifyContent={{ default: "justifyContentSpaceBetween" }}>
           <FlexItem>
             <HashtagIcon />
           </FlexItem>
@@ -449,10 +391,7 @@ function SlackCard() {
             <Title headingLevel="h2" size="lg">
               Talk to the team in #forum-hypershell
             </Title>
-            <Content>
-              Onboarding, access to a gateway, questions, or something broken.
-              We answer in the channel.
-            </Content>
+            <Content>Onboarding, access to a gateway, questions, or something broken. We answer in the channel.</Content>
           </FlexItem>
           <FlexItem>
             <Button
@@ -470,25 +409,19 @@ function SlackCard() {
   );
 }
 
-export function HomepagePageSurface({
-  state = "loaded",
-}: {
-  state?: HomepageState;
-}) {
-  return (
-    <>
+export function HomepagePageSurface({ state = "loaded" }: { state?: HomepageState }) {
+  return <>
+    <PageSection hasBodyWrapper={false}>
+      <Title headingLevel="h1">Welcome to HyperShell</Title>
+      <Content>A friendly starting point for your HyperShell work.</Content>
+    </PageSection>
       <PageSection
-        data-page-region="header"
-        hasBodyWrapper={false}
-        variant="default"
-      >
-        <Title headingLevel="h1">Welcome to HyperShell</Title>
-        <Content>A friendly starting point for your HyperShell work.</Content>
-      </PageSection>
-      <PageSection
-        data-page-region="body"
         hasBodyWrapper={false}
         isFilled
+        style={{
+          backgroundColor:
+            "var(--pf-t--global--background--color--secondary--default)",
+        }}
         variant="secondary"
       >
         <Grid hasGutter>
@@ -514,18 +447,18 @@ export function HomepagePageSurface({
           </GridItem>
         </Grid>
       </PageSection>
-    </>
-  );
+  </>;
 }
 
-export function HomepageMockup({
-  state = "loaded",
-}: {
-  state?: HomepageState;
-}) {
+export function HomepageMockup({ state = "loaded" }: { state?: HomepageState }) {
   return (
-    <MockupShell>
+    <MockupTemplate
+      contentVariant="secondary"
+      description="A friendly starting point for your HyperShell work."
+      showBreadcrumbs={false}
+      title="Welcome to HyperShell"
+    >
       <HomepagePageSurface state={state} />
-    </MockupShell>
+    </MockupTemplate>
   );
 }

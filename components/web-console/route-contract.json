@@ -1,6 +1,8 @@
 {
   "dashboard": "dashboard",
   "dashboardReliability": "dashboard/reliability",
+  "home": "/",
+  "gatewayList": "gateways",
   "gatewayDetail": "gateways/:gatewayId",
   "gatewayNew": "gateways/new",
   "login": "login",
@@ -10,6 +12,7 @@
     "/dashboard",
     "/dashboard/reliability",
     "/login",
+    "/gateways",
     "/gateways/new",
     "/gateways/gateway-1",
     "/metrics"
