@@ -31,6 +31,12 @@
       "@patternfly/react-core/*": [
         "../../../components/web-console/node_modules/@patternfly/react-core/*"
       ],
+      "@patternfly/react-charts": [
+        "../../../components/web-console/node_modules/@patternfly/react-charts"
+      ],
+      "@patternfly/react-charts/*": [
+        "../../../components/web-console/node_modules/@patternfly/react-charts/*"
+      ],
       "@patternfly/react-icons": [
         "../../../components/web-console/node_modules/@patternfly/react-icons"
       ],
