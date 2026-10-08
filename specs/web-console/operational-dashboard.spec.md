@@ -5,11 +5,11 @@
 
 ## Purpose
 
-Provide a widgetized operational dashboard in the HyperShell web console where administrators can assess fleet health at a glance. The dashboard composes summary and detail widgets in a customizable grid layout. Live data is loaded through a narrow application port (`DashboardControlPlane`) implemented by the web-console host; widgets without a connected source remain on the page and render a localized unavailable state rather than being hidden.
+Provide a widgetized operational dashboard in the HyperShell web console where users can assess the health of resources they are authorized to operate. The dashboard composes summary and detail widgets in a customizable grid layout. Live data is loaded through a narrow application port (`DashboardControlPlane`) implemented by the web-console host; widgets without a connected source remain on the page and render a localized unavailable state rather than being hidden. The approved overview design is represented by the shell-free `Parity/Dashboards/Operational` Storybook story in `specs/web-console/mockups/dashboards/operational-dashboard.parity.stories.tsx`.
 
-This specification covers the reusable `operational-dashboard-ui` package, the host adapter that loads operational metrics from BFF Prometheus proxy routes and HyperShell REST where noted below, admin-only access controls, SPA and BFF route surfaces, layout persistence, and the widget catalog. Platform inventory metrics (managed clusters and managed databases) are defined in `platform/platform-inventory.spec.md`. Prometheus gateway phase counts (`hypershell_gateways_total`, BFF `GET /api/metrics/gateways`) are defined in `platform/gateway-metrics-dashboard.spec.md` and consumed by this dashboard for `provisioned-gateways` and `gateway-status`. Gateway provision duration and provision outcomes are defined in `platform/gateway-provision-time.spec.md` and `platform/gateway-provision-outcomes.spec.md`. Gateway release adoption (`gateway-releases`, REST list aggregation) is defined in `platform/gateway-release-distribution.spec.md` (OP-DASH-25). The embeddable `GatewayMetricsDashboard` component remains a separate surface. Remaining REST-to-Prometheus migration work is tracked in `packages/operational-dashboard-ui/PROMETHEUS_MIGRATION.md`.
+This specification covers the reusable `operational-dashboard-ui` package, the host adapter that loads operational metrics from BFF Prometheus proxy routes and HyperShell REST where noted below, access-scoped dashboard data, SPA and BFF route surfaces, layout persistence, and the widget catalog. Platform inventory metrics (managed clusters and managed databases) are defined in `platform/platform-inventory.spec.md`. Prometheus gateway phase counts (`hypershell_gateways_total`, BFF `GET /api/metrics/gateways`) are defined in `platform/gateway-metrics-dashboard.spec.md` and consumed by this dashboard for `provisioned-gateways` and `gateway-status`. Gateway provision duration and provision outcomes are defined in `platform/gateway-provision-time.spec.md` and `platform/gateway-provision-outcomes.spec.md`. Gateway release adoption (`gateway-releases`, REST list aggregation) is defined in `platform/gateway-release-distribution.spec.md` (OP-DASH-25). The embeddable `GatewayMetricsDashboard` component remains a separate surface. Remaining REST-to-Prometheus migration work is tracked in `packages/operational-dashboard-ui/PROMETHEUS_MIGRATION.md`.
 
-The sibling **reliability dashboard** (`/dashboard/reliability`) lives in the same package and is specified in `web-console/reliability-dashboard.spec.md`. API request rate, 5xx error rate, and median latency are defined in `platform/api-reliability-metrics.spec.md` and SHALL NOT appear on this operational overview. Both dashboards share PatternFly secondary horizontal navigation (OP-DASH-26 / REL-DASH-06) and the same `platform:admin` access gate.
+The sibling **reliability dashboard** (`/dashboard/reliability`) lives in the same package and is specified in `web-console/reliability-dashboard.spec.md`. API request rate, 5xx error rate, and median latency are defined in `platform/api-reliability-metrics.spec.md` and SHALL NOT appear on this operational overview. Both dashboards share PatternFly secondary horizontal navigation (OP-DASH-26 / REL-DASH-06); the reliability dashboard's existing `platform:admin` access gate remains unchanged.
 
 **Data-source direction:** Aggregate operational dashboard widgets SHALL prefer Prometheus-backed BFF routes over direct HyperShell REST list pagination. The API server exposes fleet-wide gauges from database state on its `/metrics` scrape; the BFF queries Prometheus and returns JSON to the browser adapter. HyperShell REST List APIs remain authoritative for resource collection pages (for example, the gateway table) and for metrics explicitly defined on REST list aggregation (for example, `gateway-releases`) but are not the preferred source for dashboard totals otherwise.
 
@@ -20,7 +20,7 @@ The sibling **reliability dashboard** (`/dashboard/reliability`) lives in the sa
 | Primary route | `/dashboard` and `dashboard.*` host root (`/`) | `GatewayMetricsDashboard` component (embeddable) |
 | Peer reliability route | `/dashboard/reliability` (`web-console/reliability-dashboard.spec.md`) | Out of scope |
 | Gateway counts source | BFF `GET /api/metrics/gateways` (Prometheus `hypershell_gateways_total`) | Same BFF route |
-| Scope | Fleet-wide database aggregate (dashboard-operator access only) | Fleet-wide database aggregate (dashboard-operator access only) |
+| Scope | Resources authorized for the signed-in user; `platform:admin` sees all resources | Fleet-wide database aggregate (dashboard-operator access only) |
 | Status model | Display buckets: `healthy`, `provisioning`, `degraded`, `failed` (mapped from phase labels) | Lifecycle phases: `Pending`, `Provisioning`, `Running`, `Degraded`, `Failed` |
 
 The two surfaces MAY coexist. They share the same Prometheus-backed gateway count route but present different widgets and layouts.
@@ -83,23 +83,31 @@ The application shell SHALL wrap authenticated routes in `DashboardUiProvider`, 
 
 ---
 
-### Requirement: OP-DASH-04 -- Administrator Access Control
+### Requirement: OP-DASH-04 -- Access Control and Resource Scope
 
-Access to the operational dashboard SHALL be restricted to users with the `platform:admin` realm role (effective `platform:admin` RoleBinding, including JWT-synced `platform:admin` realm role). The legacy Keycloak realm role `hypershell-admins` SHALL NOT grant dashboard access on its own.
+Access to the operational dashboard SHALL require an authenticated user with permission to view at least one dashboard resource. The legacy Keycloak realm role `hypershell-admins` SHALL NOT grant access on its own.
 
-The SPA route modules for `/dashboard`, `/dashboard/reliability`, and the dashboard-host root (`/`) SHALL wrap the corresponding dashboard page in `RequireDashboardAdmin`, which:
+The dashboard SHALL apply authorization scope before calculating or returning aggregate metrics. The browser SHALL NOT receive fleet aggregates and filter those aggregates locally.
+
+Users with gateway- or sandbox-scoped access SHALL see only gateways and sandboxes authorized for the signed-in user. A user with the `platform:admin` realm role SHALL see all gateways and sandboxes in the platform scope.
+
+The dashboard SHALL display an `Admin` badge in the resource-summary widget title when the signed-in user has `platform:admin`. The badge SHALL NOT appear for non-admin users.
+
+The SPA route module for `/dashboard` and the dashboard-host root (`/`) SHALL wrap the operational dashboard page in an authorization guard, which:
 
 - Shows a localized access-denied `EmptyState` when OIDC is enabled and the user is unauthenticated
-- Shows a localized access-denied `EmptyState` when the user is authenticated but lacks a dashboard-admin role
-- Renders children when OIDC is disabled (no-auth dev mode) or when the user holds a dashboard-admin role
+- Shows a localized access-denied `EmptyState` when the user is authenticated but lacks permission to view dashboard resources
+- Renders children when OIDC is disabled (no-auth dev mode) or when the user has permission to view dashboard resources
 
-When OIDC is enabled, the BFF SHALL enforce the same role requirement for browser navigations to `/dashboard`, `/dashboard/reliability`, and for `/` on hosts whose hostname starts with `dashboard.`. Non-admin users SHALL be redirected away (to `/` on the console host, or to the console host when the request arrived on a dashboard subdomain). Reliability-route details are also specified in REL-DASH-04 / REL-DASH-05.
+The SPA route module for `/dashboard/reliability` SHALL retain the existing `RequireDashboardAdmin` guard.
 
-When OIDC is enabled, the BFF SHALL enforce the same dashboard-admin role requirement on every `GET /api/metrics/*` route consumed by the operational or reliability dashboard host adapters (`cluster-memory`, `cluster-cpu`, `cluster-pods`, `cluster-nodes`, `gateways`, `gateway-sandboxes`, `gateway-provision-duration`, `gateway-provision-outcomes`, `platform-inventory`, `registered-users` per OP-DASH-08, and `api-reliability` per ARM-03). Authenticated callers without a dashboard-admin role SHALL receive HTTP `403`. Unauthenticated callers SHALL receive HTTP `401` or the standard BFF re-authentication response. When OIDC is disabled (no-auth dev mode), these routes SHALL remain open to unauthenticated callers, matching page behavior.
+When OIDC is enabled, the BFF SHALL enforce the same authenticated-access requirement for browser navigations to `/dashboard`, `/dashboard/reliability`, and for `/` on hosts whose hostname starts with `dashboard.`. Users without dashboard resource access SHALL receive the localized access-denied state. Reliability-route details are also specified in REL-DASH-04 / REL-DASH-05.
 
-#### Scenario: Non-admin is turned away from /dashboard
+When OIDC is enabled, the BFF SHALL enforce authentication and resource authorization on every `GET /api/metrics/*` route consumed by the operational or reliability dashboard host adapters (`cluster-memory`, `cluster-cpu`, `cluster-pods`, `cluster-nodes`, `gateways`, `gateway-sandboxes`, `gateway-provision-duration`, `gateway-provision-outcomes`, `platform-inventory`, `registered-users` per OP-DASH-08, and `api-reliability` per ARM-03). The BFF SHALL apply the signed-in user's resource scope before returning metrics. Unauthenticated callers SHALL receive HTTP `401` or the standard BFF re-authentication response. Authenticated callers without access to any resource represented by a route SHALL receive HTTP `403` or an empty authorized-scope response according to the route contract. When OIDC is disabled (no-auth dev mode), these routes SHALL remain open to unauthenticated callers, matching page behavior.
 
-- GIVEN OIDC is enabled and the signed-in user has only `hypershell-users`
+#### Scenario: User without dashboard resource access is turned away from /dashboard
+
+- GIVEN OIDC is enabled and the signed-in user has no permission to view a dashboard resource
 - WHEN the user navigates to `/dashboard`
 - THEN the BFF SHALL redirect away from the dashboard route
 - AND the SPA SHALL render the access-denied empty state if the route still mounts
@@ -111,23 +119,23 @@ When OIDC is enabled, the BFF SHALL enforce the same dashboard-admin role requir
 - THEN the BFF SHALL serve `index.html` with HTTP `200`
 - AND `OperationalDashboardPage` SHALL render
 
-#### Scenario: Non-admin cannot fetch cluster metrics via BFF
+#### Scenario: User cannot fetch metrics outside the authorized scope
 
-- GIVEN OIDC is enabled and the signed-in user has only `hypershell-users`
-- WHEN the user sends `GET /api/metrics/cluster-cpu`
-- THEN the BFF SHALL respond with HTTP `403`
+- GIVEN OIDC is enabled and the signed-in user is authorized for a subset of gateways
+- WHEN the user sends `GET /api/metrics/gateways`
+- THEN the BFF SHALL return aggregates calculated only from the authorized gateways
 
-#### Scenario: Legacy hypershell-admins cannot fetch cluster metrics
+#### Scenario: Legacy hypershell-admins cannot fetch dashboard metrics without resource access
 
 - GIVEN OIDC is enabled and the signed-in user has only `hypershell-admins` (no `platform:admin`)
-- WHEN the user sends `GET /api/metrics/cluster-memory`
+- WHEN the user sends `GET /api/metrics/gateways`
 - THEN the BFF SHALL respond with HTTP `403`
 
-#### Scenario: Platform admin can fetch cluster metrics
+#### Scenario: Platform admin can fetch all dashboard metrics
 
 - GIVEN OIDC is enabled and the signed-in user has `platform:admin`
 - AND Prometheus returns successful instant-query results
-- WHEN the user sends `GET /api/metrics/cluster-memory`
+- WHEN the user sends `GET /api/metrics/gateways`
 - THEN the BFF SHALL respond with HTTP `200`
 
 ---
@@ -178,7 +186,7 @@ This requirement exists so the operational overview participates in the same cro
 
 The host `DashboardControlPlane` adapter SHALL load `provisioned-sandboxes` from BFF `GET /api/metrics/gateway-sandboxes` in the `gateway-metrics` metric source (OP-DASH-23).
 
-The BFF route SHALL query Prometheus for `hypershell_gateways_active_sandboxes_total`, a fleet-wide gauge emitted by the API server metrics collector that sums `active_sandbox_count` across all gateways on each scrape (see `openshell-gateway-sandbox-count.spec.md` for field semantics).
+The BFF route SHALL query Prometheus for `hypershell_gateways_active_sandboxes_total`, a gauge emitted by the API server metrics collector, and SHALL aggregate only the gateways in the signed-in user's authorized scope (see `openshell-gateway-sandbox-count.spec.md` for field semantics).
 
 The adapter SHALL emit a `provisioned-sandboxes` metric whose `value` is the stringified `active_sandboxes` count from the BFF response. The value SHALL NOT be a non-finite number.
 
@@ -209,8 +217,8 @@ A non-success BFF response for gateway sandboxes SHALL fail the entire `gateway-
 
 The host `DashboardControlPlane` adapter SHALL load `provisioned-gateways` (see OP-DASH-07), `provisioned-sandboxes` (OP-DASH-06), and optionally `provision-time` and `provision-reliability` from BFF Prometheus proxy routes in the `gateway-metrics` metric source:
 
-- `GET /api/metrics/gateways` - fleet-wide phase counts from `hypershell_gateways_total` (see `platform/gateway-metrics-dashboard.spec.md` DASH-05)
-- `GET /api/metrics/gateway-sandboxes` - fleet-wide active sandbox sum from `hypershell_gateways_active_sandboxes_total` (OP-DASH-06)
+- `GET /api/metrics/gateways` - authorized-scope phase counts from `hypershell_gateways_total` (see `platform/gateway-metrics-dashboard.spec.md` DASH-05)
+- `GET /api/metrics/gateway-sandboxes` - authorized-scope active sandbox sum from `hypershell_gateways_active_sandboxes_total` (OP-DASH-06)
 - `GET /api/metrics/gateway-provision-duration` - provision duration histogram (see `platform/gateway-provision-time.spec.md`)
 - `GET /api/metrics/gateway-provision-outcomes` - 24-hour provision success/failure counts and hourly success-rate series (see `platform/gateway-provision-outcomes.spec.md`)
 
@@ -222,7 +230,7 @@ The adapter SHALL call `fetchGatewayMetrics` from `@openshift-online/hypershell-
 
 The adapter SHALL fetch provision duration and provision outcomes concurrently. Failure of one route SHALL NOT prevent emission of the other when that route succeeds.
 
-Gateway phase counts SHALL be fleet-wide and SHALL NOT be filtered by per-gateway RoleBindings. Access control is enforced at the BFF route (dashboard-operator roles per OP-DASH-04).
+Gateway phase counts SHALL be calculated only from gateways in the signed-in user's authorized scope. A `platform:admin` user SHALL receive all platform gateways. Access control SHALL be enforced before aggregation at the BFF route (OP-DASH-04).
 
 #### Scenario: Prometheus gateway counts populate provisioned-gateways
 
@@ -312,6 +320,102 @@ The package SHALL maintain `DATA_SOURCES.md` documenting connected vs placeholde
 - WHEN the `cpu` widget is on the layout
 - THEN it SHALL render the localized metric-unavailable empty state
 - AND the rest of the dashboard SHALL remain interactive
+
+---
+
+### Requirement: OP-DASH-27 -- Operational Overview Summary
+
+The operational overview SHALL include a **My resource summary** widget containing rows for Gateways, Sandboxes, Healthy resources, and Resources needing attention.
+
+The summary SHALL calculate every row from the same authorized resource scope used by the dashboard metric routes.
+
+The summary SHALL show an up or down trend indicator only for the Gateways and Sandboxes rows. The summary SHALL reserve the same value-column width for rows with and without an indicator so all numeric values align.
+
+The Resources needing attention row SHALL show a red danger icon when its value is greater than zero and SHALL show no danger icon when its value is zero.
+
+When the signed-in user has `platform:admin`, the widget title SHALL display an `Admin` badge. The badge SHALL identify the scope of the displayed data and SHALL NOT change the underlying authorization behavior.
+
+#### Scenario: Summary respects resource scope
+
+- GIVEN the signed-in user can view two gateways and three sandboxes
+- WHEN the operational overview renders
+- THEN the summary counts SHALL include only those authorized resources
+
+#### Scenario: Summary shows admin scope badge
+
+- GIVEN the signed-in user has `platform:admin`
+- WHEN the operational overview renders
+- THEN the My resource summary title SHALL include an `Admin` badge
+
+#### Scenario: Summary shows attention danger state
+
+- GIVEN one or more authorized resources need attention
+- WHEN the operational overview renders
+- THEN the Resources needing attention row SHALL show a red danger icon
+
+---
+
+### Requirement: OP-DASH-28 -- Overview Time Ranges
+
+The operational overview SHALL allow the user to select **Last 7 days** or **Last 30 days**.
+
+The selected range SHALL apply to every widget that displays historical trend data on the overview.
+
+Instant status and inventory values SHALL remain current snapshots and SHALL NOT be replaced with historical totals when the user changes the range.
+
+The overview SHALL NOT offer a 90-day range until the platform confirms the required historical retention and query performance.
+
+When a selected range has insufficient historical data, the affected widget SHALL show the available data or its localized unavailable state; the dashboard SHALL remain usable.
+
+#### Scenario: User selects a 30-day range
+
+- GIVEN the overview is displaying the Last 7 days range
+- WHEN the user selects Last 30 days
+- THEN historical trend widgets SHALL request and display 30 days of data
+- AND current status widgets SHALL continue to show current values
+
+#### Scenario: User cannot select an unsupported range
+
+- GIVEN the overview range control is rendered
+- WHEN the user opens the range options
+- THEN the available options SHALL be Last 7 days and Last 30 days
+- AND Last 90 days SHALL NOT be offered
+
+---
+
+### Requirement: OP-DASH-29 -- Active Sandboxes Widget
+
+The overview SHALL include an **Active sandboxes** widget in place of a generic Recent activity widget.
+
+The widget SHALL display the authorized active-sandbox count over the selected historical range using daily points.
+
+The widget SHALL use the label **Active sandboxes** and SHALL NOT describe the series as generic activity, source freshness, or all-sources-current status.
+
+The widget SHALL remain available when the active-sandbox metric is available even if another dashboard metric source fails.
+
+---
+
+### Requirement: OP-DASH-30 -- Attention Required Widget
+
+The overview SHALL include an **Attention required** widget below the My resource summary widget.
+
+The widget SHALL show grouped counts for authorized resources requiring attention, including failed gateways, degraded gateways, expiring sandboxes, idle sandboxes, and orphaned sandboxes when those counts are available.
+
+The widget SHALL show grouped counts rather than individual resource identities in the initial overview release. Individual resource rows are out of scope until the API exposes authorized resource identifiers and attention reasons.
+
+The widget SHALL link to the relevant gateway or sandbox resource list when the corresponding list route is available.
+
+#### Scenario: Attention widget shows grouped counts
+
+- GIVEN the authorized scope contains one failed gateway and four expiring sandboxes
+- WHEN the overview renders
+- THEN the Attention required widget SHALL show those grouped counts
+
+#### Scenario: No resources need attention
+
+- GIVEN every authorized gateway and sandbox is healthy or active
+- WHEN the overview renders
+- THEN the Attention required widget SHALL show zero attention items and no danger icon in the summary row
 
 ---
 
@@ -848,7 +952,7 @@ A separate `/dashboard/inventory` route SHALL NOT be added in version 1.
 
 ### Requirement: OP-DASH-25 -- Gateway Releases Widget
 
-The operational dashboard SHALL include a `gateway-releases` widget that presents fleet-wide gateway counts grouped by resolved `GatewayRelease` name. Aggregation rules, the `gateway-releases` metric contract, and dashboard-operator authorization are defined in `platform/gateway-release-distribution.spec.md`.
+The operational dashboard SHALL include a `gateway-releases` widget that presents authorized-scope gateway counts grouped by resolved `GatewayRelease` name. Aggregation rules, the `gateway-releases` metric contract, and dashboard authorization are defined in `platform/gateway-release-distribution.spec.md`.
 
 The widget SHALL load from the independent `gateway-release-distribution` metric source (OP-DASH-19). A failure in gateway or gateway release list aggregation SHALL omit only `gateway-releases`; Prometheus gateway phase counts and sandbox totals SHALL NOT block release distribution when REST aggregation succeeds.
 
