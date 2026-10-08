@@ -1,4 +1,8 @@
-import { Content, Label, PageSection, Title } from "@patternfly/react-core";
+import { Content, PageSection, Title } from "@patternfly/react-core";
+import {
+  ExclamationCircleIcon,
+  TrendUpIcon,
+} from "@patternfly/react-icons";
 import {
   DashboardFilters,
   DashboardNavigation,
@@ -11,12 +15,32 @@ import {
 } from "../common/dashboard-widget";
 import { MockupShell } from "../shell/mockup-template";
 
-const Row = ({ label, value }: { label: string; value: string }) => (
+const Row = ({
+  label,
+  value,
+  trend,
+  danger,
+}: {
+  label: string;
+  value: string;
+  trend?: boolean;
+  danger?: boolean;
+}) => (
   <div
     style={{ display: "flex", fontSize: 12, justifyContent: "space-between" }}
   >
     <span>{label}</span>
-    <strong>{value}</strong>
+    <strong
+      style={{ display: "flex", justifyContent: "flex-end", width: 110 }}
+    >
+      <span style={{ width: 20 }}>
+        {trend ? <TrendUpIcon color="#3e8635" /> : null}
+        {danger ? <ExclamationCircleIcon color="#c9190b" /> : null}
+      </span>
+      <span style={{ textAlign: "right", whiteSpace: "nowrap", width: 80 }}>
+        {value}
+      </span>
+    </strong>
   </div>
 );
 
@@ -53,7 +77,7 @@ export function OperationalDashboardPageSurface() {
             display: "grid",
             gap: 8,
             gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-            gridTemplateRows: "220px 260px",
+            gridTemplateRows: "220px 260px 220px",
           }}
         >
           <DashboardWidget
@@ -61,10 +85,10 @@ export function OperationalDashboardPageSurface() {
             style={{ gridColumn: "1 / span 2" }}
           >
             <div style={{ display: "grid", gap: 16 }}>
-              <Row label="Gateways" value="12" />
-              <Row label="Sandboxes" value="28" />
+              <Row label="Gateways" value="12" trend />
+              <Row label="Sandboxes" value="28" trend />
               <Row label="Healthy resources" value="35" />
-              <Row label="Resources needing attention" value="5" />
+              <Row label="Resources needing attention" value="10" danger />
               <Content component="small">
                 Counts respect your fleet and environment access.
               </Content>
@@ -99,27 +123,24 @@ export function OperationalDashboardPageSurface() {
             style={{ gridColumn: "4", gridRow: "2" }}
           >
             <div style={{ display: "grid", gap: 14 }}>
-              <Row label="OpenShell 2.1" value="18 gateways" />
-              <Row label="OpenShell 2.0" value="15 gateways" />
-              <Row label="OpenShell 1.9" value="7 gateways" />
-              <Row label="Unknown release" value="2 gateways" />
+              <Row label="OpenShell 2.1" value="18" />
+              <Row label="OpenShell 2.0" value="15" />
+              <Row label="OpenShell 1.9" value="7" />
+              <Row label="Unknown release" value="2" />
               <Content component="small">
                 Gateway counts grouped by the resolved release version.
               </Content>
             </div>
           </DashboardWidget>
           <DashboardWidget
-            title="Recent activity"
+            title="Active sandboxes"
             style={{ gridColumn: "1 / span 2", gridRow: "2" }}
           >
             <DashboardSparkline
-              caption="Last 24 hours"
-              data={[20, 24, 21, 27, 25, 30, 28, 33, 31, 36, 34, 39]}
+              caption="Last 7 days"
+              data={[20, 24, 21, 27, 25, 30, 28]}
             />
             <Row label="Last successful refresh" value="09:42 UTC" />
-            <Label color="green" style={{ marginTop: 14 }}>
-              All sources current
-            </Label>
           </DashboardWidget>
           <DashboardWidget
             title="Provisioning snapshot"
@@ -134,6 +155,21 @@ export function OperationalDashboardPageSurface() {
             >
               Open Provisioning for failure reasons and time-to-ready trends.
             </Content>
+          </DashboardWidget>
+          <DashboardWidget
+            title="Attention required"
+            style={{ gridColumn: "1 / span 2", gridRow: "3" }}
+          >
+            <div style={{ display: "grid", gap: 12 }}>
+              <Row label="Failed gateways" value="1" />
+              <Row label="Degraded gateways" value="1" />
+              <Row label="Expiring sandboxes" value="4" />
+              <Row label="Idle or orphaned sandboxes" value="4" />
+              <Content component="small">
+                Counts are grouped by attention type. Open the resource lists
+                for details.
+              </Content>
+            </div>
           </DashboardWidget>
         </div>
       </PageSection>
