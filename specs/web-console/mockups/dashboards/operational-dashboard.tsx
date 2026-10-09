@@ -1,5 +1,13 @@
-import { Content, PageSection, Title } from "@patternfly/react-core";
-import { ExclamationCircleIcon, TrendUpIcon } from "@patternfly/react-icons";
+import { Button, Content, PageSection, Title } from "@patternfly/react-core";
+import {
+  CheckCircleIcon,
+  ClusterIcon,
+  CodeBranchIcon,
+  ContainerNodeIcon,
+  CubesIcon,
+  ExclamationCircleIcon,
+  TrendUpIcon,
+} from "@patternfly/react-icons";
 import {
   DashboardFilters,
   DashboardNavigation,
@@ -63,17 +71,37 @@ export function OperationalDashboardPageSurface() {
         isFilled
         variant="secondary"
       >
-        <DashboardNavigation current="Overview" />
+        <DashboardNavigation
+          current="Overview"
+          isAdmin={false}
+          showLayoutActions={false}
+          updatedLabel="Updated 2 minutes ago"
+        />
         <DashboardPurpose>
           What needs attention right now? Are my gateways and sandboxes healthy?
-          Did provisioning or capacity change enough to investigate? Use
-          Adoption, Provisioning, Inventory, Reliability, Usage, and Cost for
-          the detailed answer.
+          Did provisioning or capacity change enough to investigate?
         </DashboardPurpose>
         <DashboardFilters />
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "flex-end",
+            margin: "-8px 0 8px",
+          }}
+        >
+          <div style={{ display: "flex", gap: 8 }}>
+            <Button variant="link" onClick={() => undefined}>
+              Reset to default layout
+            </Button>
+            <Button variant="secondary" onClick={() => undefined}>
+              Add widgets
+            </Button>
+          </div>
+        </div>
         <div className="operational-dashboard-grid" style={{}}>
           <DashboardWidget
-            title="My resource summary"
+            title="Resource summary"
+            icon={<ClusterIcon />}
             style={{ gridColumn: "1 / span 2", order: 1 }}
           >
             <div style={{ display: "grid", gap: 16 }}>
@@ -86,7 +114,11 @@ export function OperationalDashboardPageSurface() {
               </Content>
             </div>
           </DashboardWidget>
-          <DashboardWidget title="Gateway status" style={{ order: 2 }}>
+          <DashboardWidget
+            icon={<ContainerNodeIcon />}
+            title="Gateway status"
+            style={{ order: 2 }}
+          >
             <DashboardDonut
               label="Gateways"
               value="12"
@@ -98,7 +130,11 @@ export function OperationalDashboardPageSurface() {
               ]}
             />
           </DashboardWidget>
-          <DashboardWidget title="Sandbox status" style={{ order: 3 }}>
+          <DashboardWidget
+            icon={<CubesIcon />}
+            title="Sandbox status"
+            style={{ order: 3 }}
+          >
             <DashboardDonut
               label="Sandboxes"
               value="28"
@@ -112,9 +148,10 @@ export function OperationalDashboardPageSurface() {
           </DashboardWidget>
           <DashboardWidget
             title="Gateway releases"
+            icon={<CodeBranchIcon />}
             style={{ gridColumn: "4", gridRow: "2", order: 6 }}
           >
-            <div style={{ display: "grid", gap: 14 }}>
+            <div style={{ display: "grid", gap: 8 }}>
               <Row label="OpenShell 2.1" value="18" />
               <Row label="OpenShell 2.0" value="15" />
               <Row label="OpenShell 1.9" value="7" />
@@ -126,21 +163,24 @@ export function OperationalDashboardPageSurface() {
           </DashboardWidget>
           <DashboardWidget
             title="Active sandboxes"
+            icon={<CubesIcon />}
             style={{ gridColumn: "1 / span 2", gridRow: "2", order: 4 }}
           >
             <DashboardSparkline
               caption="Last 7 days"
               data={[20, 24, 21, 27, 25, 30, 28]}
             />
-            <Row label="Last successful refresh" value="09:42 UTC" />
           </DashboardWidget>
           <DashboardWidget
             title="Provisioning snapshot"
+            icon={<CheckCircleIcon />}
             style={{ gridColumn: "3", gridRow: "2", order: 5 }}
           >
-            <Row label="Success rate (24h)" value="96.2%" />
-            <Row label="Median time to ready" value="4m 48s" />
-            <Row label="In progress" value="2 gateways" />
+            <div style={{ display: "grid", gap: 8 }}>
+              <Row label="Success rate (24h)" value="96.2%" />
+              <Row label="Median time to ready" value="4m 48s" />
+              <Row label="In progress" value="2 gateways" />
+            </div>
             <Content
               component="small"
               style={{ display: "block", marginTop: 20 }}
@@ -150,9 +190,10 @@ export function OperationalDashboardPageSurface() {
           </DashboardWidget>
           <DashboardWidget
             title="Attention required"
+            icon={<ExclamationCircleIcon />}
             style={{ gridColumn: "1 / span 2", gridRow: "3", order: 7 }}
           >
-            <div style={{ display: "grid", gap: 12 }}>
+            <div style={{ display: "grid", gap: 8 }}>
               <Row label="Failed gateways" value="1" />
               <Row label="Degraded gateways" value="1" />
               <Row label="Expiring sandboxes" value="4" />

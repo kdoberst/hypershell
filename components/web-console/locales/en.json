@@ -483,6 +483,10 @@
     "defaultMessage": "Counts respect your fleet and environment access.",
     "description": "Scope guidance in the resource summary widget."
   },
+  "app.dashboard.sandboxAttention.expiringSandboxes": {
+    "defaultMessage": "Expiring sandboxes",
+    "description": "Summary label for sandboxes expiring within 24 hours."
+  },
   "app.dashboard.sandboxAttention.idleOrOrphaned": {
     "defaultMessage": "Idle or orphaned sandboxes",
     "description": "Combined attention label for idle and orphaned sandboxes."
@@ -671,6 +675,18 @@
     "defaultMessage": "{date}: {value} {metric}",
     "description": "Tooltip for a dashboard metric trend sparkline point."
   },
+  "app.dashboard.updatedMinuteAgo": {
+    "defaultMessage": "Updated 1 minute ago",
+    "description": "Relative timestamp shown when the dashboard was updated one minute ago."
+  },
+  "app.dashboard.updatedMinutesAgo": {
+    "defaultMessage": "Updated {minutes} minutes ago",
+    "description": "Relative timestamp shown beside the dashboard refresh action."
+  },
+  "app.dashboard.updatedUnderMinuteAgo": {
+    "defaultMessage": "Updated under 1 minute ago",
+    "description": "Relative timestamp shown when the dashboard was updated less than one minute ago."
+  },
   "app.dashboard.utilization.capacity": {
     "defaultMessage": "{unit} capacity",
     "description": "Capacity label for a utilization donut chart."
@@ -796,7 +812,7 @@
     "description": "Title for the reliability summary dashboard widget."
   },
   "app.dashboard.widget.resourceSummary": {
-    "defaultMessage": "My resource summary",
+    "defaultMessage": "Resource summary",
     "description": "Title for the authorized resource summary widget."
   },
   "app.dashboard.widget.sandboxStatus": {

@@ -776,7 +776,7 @@ export const messages = defineMessages({
   },
   resourceSummaryWidget: {
     id: "app.dashboard.widget.resourceSummary",
-    defaultMessage: "My resource summary",
+    defaultMessage: "Resource summary",
     description: "Title for the authorized resource summary widget.",
   },
   sandboxActiveSandboxesPerDay: {
@@ -788,6 +788,11 @@ export const messages = defineMessages({
     id: "app.dashboard.sandboxStatus.activeSandboxesPerHour",
     defaultMessage: "Active sandboxes per hour",
     description: "Title above the hourly active-sandboxes sparkline.",
+  },
+  sandboxAttentionExpiringSandboxes: {
+    id: "app.dashboard.sandboxAttention.expiringSandboxes",
+    defaultMessage: "Expiring sandboxes",
+    description: "Summary label for sandboxes expiring within 24 hours.",
   },
   sandboxAttentionExpiringSoon: {
     id: "app.dashboard.sandboxStatus.expiringSoon",
@@ -975,6 +980,24 @@ export const messages = defineMessages({
     id: "app.dashboard.trend.tooltip",
     defaultMessage: "{date}: {value} {metric}",
     description: "Tooltip for a dashboard metric trend sparkline point.",
+  },
+  updatedMinuteAgo: {
+    id: "app.dashboard.updatedMinuteAgo",
+    defaultMessage: "Updated 1 minute ago",
+    description:
+      "Relative timestamp shown when the dashboard was updated one minute ago.",
+  },
+  updatedMinutesAgo: {
+    id: "app.dashboard.updatedMinutesAgo",
+    defaultMessage: "Updated {minutes} minutes ago",
+    description:
+      "Relative timestamp shown beside the dashboard refresh action.",
+  },
+  updatedUnderMinuteAgo: {
+    id: "app.dashboard.updatedUnderMinuteAgo",
+    defaultMessage: "Updated under 1 minute ago",
+    description:
+      "Relative timestamp shown when the dashboard was updated less than one minute ago.",
   },
   usageSummaryWidget: {
     id: "app.dashboard.widget.usageSummary",

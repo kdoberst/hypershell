@@ -22,8 +22,6 @@ import {
   Grid,
   GridItem,
   Label,
-  Timestamp,
-  TimestampFormat,
   Title,
 } from "@patternfly/react-core";
 import {
@@ -33,6 +31,7 @@ import {
   ContainerNodeIcon,
   CubesIcon,
   DatabaseIcon,
+  ExclamationCircleIcon,
   HourglassHalfIcon,
   UsersIcon,
   MicrochipIcon,
@@ -66,8 +65,8 @@ import type { DashboardProbe } from "../application/dashboard-probes";
 import { noopDashboardProbePublisher } from "../application/dashboard-probes";
 import {
   ADOPTION_GATEWAY_RELEASES_WIDGET_HEIGHT,
-  ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT,
   ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT,
+  GATEWAY_STATUS_WIDGET_HEIGHT,
   defaultDashboardLayoutTemplate,
   DASHBOARD_COLUMN_COUNT,
   INVENTORY_SUMMARY_WIDGET_HEIGHT,
@@ -120,7 +119,7 @@ import { useGetMetricsData } from "./get-metrics-data";
 
 const baseTemplate = defaultDashboardLayoutTemplate;
 
-const LAYOUT_STORAGE_KEY = "hypershell.operational-dashboard.layout.v46";
+const LAYOUT_STORAGE_KEY = "hypershell.operational-dashboard.layout.v47";
 const CUSTOM_COLUMNS: Record<Variants, number> = {
   xl: 4,
   lg: 4,
@@ -356,6 +355,7 @@ function createWidgetMapping(
         w: 1,
       },
       config: {
+        icon: <ClusterIcon />,
         title: intl.formatMessage(messages.resourceSummaryWidget),
       },
       renderWidget: () => <UsageSummaryCard metrics={metrics.metrics} />,
@@ -368,6 +368,7 @@ function createWidgetMapping(
         w: 1,
       },
       config: {
+        icon: <ExclamationCircleIcon />,
         title: intl.formatMessage(messages.attentionRequiredWidget),
       },
       renderWidget: () => <AttentionRequiredCard metrics={metrics.metrics} />,
@@ -406,12 +407,13 @@ function createWidgetMapping(
     },
     "gateway-status": {
       defaults: {
-        h: ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT,
+        h: GATEWAY_STATUS_WIDGET_HEIGHT,
         maxH: REGISTERED_USERS_WIDGET_HEIGHT,
         minH: METRIC_WIDGET_DEFAULTS.minH,
         w: 1,
       },
       config: {
+        icon: <ContainerNodeIcon />,
         title: intl.formatMessage(messages.gatewayStatusWidget),
       },
       renderWidget: () =>
@@ -424,12 +426,13 @@ function createWidgetMapping(
     },
     "sandbox-status": {
       defaults: {
-        h: ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT,
+        h: GATEWAY_STATUS_WIDGET_HEIGHT,
         maxH: ADOPTION_SANDBOX_STATUS_WIDGET_HEIGHT + 2,
         minH: METRIC_WIDGET_DEFAULTS.minH,
         w: 2,
       },
       config: {
+        icon: <CubesIcon />,
         title: intl.formatMessage(messages.sandboxStatusWidget),
       },
       renderWidget: () =>
@@ -448,15 +451,13 @@ function createWidgetMapping(
         w: 2,
       },
       config: {
+        icon: <CubesIcon />,
         title: intl.formatMessage(messages.activeSandboxesWidget),
       },
       renderWidget: () => {
         const metric = metricById.get("provisioned-sandboxes");
         return metric ? (
-          <ActiveSandboxesCard
-            lastSuccessfulRefresh={metrics.lastSuccessfulRefresh}
-            metric={metric}
-          />
+          <ActiveSandboxesCard metric={metric} />
         ) : (
           renderMetric(
             "provisioned-sandboxes",
@@ -475,6 +476,7 @@ function createWidgetMapping(
         w: 1,
       },
       config: {
+        icon: <CodeBranchIcon />,
         title: intl.formatMessage(messages.gatewayReleasesWidget),
       },
       renderWidget: () =>
@@ -512,6 +514,7 @@ function createWidgetMapping(
         w: 1,
       },
       config: {
+        icon: <CheckCircleIcon />,
         title: intl.formatMessage(messages.provisioningSnapshotWidget),
       },
       renderWidget: () => (
@@ -655,11 +658,32 @@ export function OperationalDashboardPage({
   const { probes = noopDashboardProbePublisher } = useDashboardUi();
   const pageTitle = title ?? intl.formatMessage(messages.title);
   const [timeRange, setTimeRange] = useState<DashboardTimeRange>(7);
+  const [currentTime, setCurrentTime] = useState(0);
+  useEffect(() => {
+    const updateCurrentTime = () => {
+      setCurrentTime(Date.now());
+    };
+    const timeoutId = window.setTimeout(updateCurrentTime, 0);
+    const intervalId = window.setInterval(updateCurrentTime, 60000);
+    return () => {
+      window.clearTimeout(timeoutId);
+      window.clearInterval(intervalId);
+    };
+  }, []);
   const metricsQuery = useGetMetricsData({
     enabled: metrics === undefined,
     timeRange,
   });
   const dashboardMetrics = metrics ?? metricsQuery.data;
+  const updatedMinutesAgo = dashboardMetrics?.lastSuccessfulRefresh
+    ? Math.max(
+        0,
+        Math.floor(
+          (currentTime - dashboardMetrics.lastSuccessfulRefresh.getTime()) /
+            60000,
+        ),
+      )
+    : undefined;
   const showTotalInitialLoadError =
     metrics === undefined && metricsQuery.isError && !metricsQuery.data;
   const showPartialLoadWarning =
@@ -856,16 +880,20 @@ export function OperationalDashboardPage({
                 }
               }}
             />
-            <Button variant="link" onClick={handleResetToDefault}>
-              {intl.formatMessage(messages.resetToDefault)}
-            </Button>
-            <AddWidgetsButton
-              onClick={() => {
-                setDrawerOpen(!drawerOpen);
-              }}
-            >
-              {intl.formatMessage(messages.addWidgets)}
-            </AddWidgetsButton>
+            {updatedMinutesAgo !== undefined ? (
+              <Label color="blue">
+                {updatedMinutesAgo < 1 ? (
+                  <FormattedMessage {...messages.updatedUnderMinuteAgo} />
+                ) : updatedMinutesAgo === 1 ? (
+                  <FormattedMessage {...messages.updatedMinuteAgo} />
+                ) : (
+                  <FormattedMessage
+                    {...messages.updatedMinutesAgo}
+                    values={{ minutes: updatedMinutesAgo }}
+                  />
+                )}
+              </Label>
+            ) : null}
           </Flex>
         </div>
         <div className="hypershell-dashboard-purpose">
@@ -873,8 +901,6 @@ export function OperationalDashboardPage({
           <div>
             What needs attention right now? Are my gateways and sandboxes
             healthy? Did provisioning or capacity change enough to investigate?
-            Use Adoption, Provisioning, Inventory, Reliability, Usage, and Cost
-            for the detailed answer.
           </div>
         </div>
         <Flex justifyContent={{ default: "justifyContentSpaceBetween" }}>
@@ -895,14 +921,18 @@ export function OperationalDashboardPage({
                 label={intl.formatMessage(messages.timeRangeLast30Days)}
               />
             </FormSelect>
-            {dashboardMetrics?.lastSuccessfulRefresh ? (
-              <Label color="blue">
-                <Timestamp
-                  date={dashboardMetrics.lastSuccessfulRefresh}
-                  timeFormat={TimestampFormat.medium}
-                />
-              </Label>
-            ) : null}
+          </Flex>
+          <Flex spaceItems={{ default: "spaceItemsSm" }}>
+            <Button variant="link" onClick={handleResetToDefault}>
+              {intl.formatMessage(messages.resetToDefault)}
+            </Button>
+            <AddWidgetsButton
+              onClick={() => {
+                setDrawerOpen(!drawerOpen);
+              }}
+            >
+              {intl.formatMessage(messages.addWidgets)}
+            </AddWidgetsButton>
           </Flex>
         </Flex>
         {metricsQuery.isPending && metrics === undefined ? (
@@ -912,6 +942,7 @@ export function OperationalDashboardPage({
         ) : null}
         {showTotalInitialLoadError ? (
           <Alert
+            className="hypershell-dashboard-data-alert"
             title={intl.formatMessage(messages.loadErrorTitle)}
             variant="danger"
           >
@@ -920,6 +951,7 @@ export function OperationalDashboardPage({
         ) : null}
         {showPartialLoadWarning ? (
           <Alert
+            className="hypershell-dashboard-data-alert"
             title={intl.formatMessage(messages.partialLoadWarningTitle)}
             variant="warning"
           >
@@ -928,6 +960,7 @@ export function OperationalDashboardPage({
         ) : null}
         {showRefreshError ? (
           <Alert
+            className="hypershell-dashboard-data-alert"
             title={intl.formatMessage(messages.refreshErrorTitle)}
             variant="warning"
           >
@@ -945,16 +978,18 @@ export function OperationalDashboardPage({
             onWidgetDragStart={setDroppingWidgetType}
             widgetMapping={widgetMapping}
           >
-            <GridLayout
-              key={gridLayoutKey}
-              columns={CUSTOM_COLUMNS}
-              droppingWidgetType={droppingWidgetType}
-              onDrawerExpandChange={setDrawerOpen}
-              onTemplateChange={handleTemplateChange}
-              resizeWidgetConfig={dashboardResizeWidgetConfig}
-              template={displayTemplate}
-              widgetMapping={widgetMapping}
-            />
+            <div className="hypershell-dashboard-widget-layout">
+              <GridLayout
+                key={gridLayoutKey}
+                columns={CUSTOM_COLUMNS}
+                droppingWidgetType={droppingWidgetType}
+                onDrawerExpandChange={setDrawerOpen}
+                onTemplateChange={handleTemplateChange}
+                resizeWidgetConfig={dashboardResizeWidgetConfig}
+                template={displayTemplate}
+                widgetMapping={widgetMapping}
+              />
+            </div>
           </WidgetDrawer>
         ) : null}
       </PageSection>

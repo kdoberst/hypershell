@@ -9,7 +9,9 @@ Provide a widgetized operational dashboard in the HyperShell web console where u
 
 This specification covers the reusable `operational-dashboard-ui` package, the host adapter that loads operational metrics from BFF Prometheus proxy routes and HyperShell REST where noted below, access-scoped dashboard data, SPA and BFF route surfaces, layout persistence, and the widget catalog. Platform inventory metrics (managed clusters and managed databases) are defined in `platform/platform-inventory.spec.md`. Prometheus gateway phase counts (`hypershell_gateways_total`, BFF `GET /api/metrics/gateways`) are defined in `platform/gateway-metrics-dashboard.spec.md` and consumed by this dashboard for `provisioned-gateways` and `gateway-status`. Gateway provision duration and provision outcomes are defined in `platform/gateway-provision-time.spec.md` and `platform/gateway-provision-outcomes.spec.md`. Gateway release adoption (`gateway-releases`, REST list aggregation) is defined in `platform/gateway-release-distribution.spec.md` (OP-DASH-25). The embeddable `GatewayMetricsDashboard` component remains a separate surface. Remaining REST-to-Prometheus migration work is tracked in `packages/operational-dashboard-ui/PROMETHEUS_MIGRATION.md`.
 
-The sibling **reliability dashboard** (`/dashboard/reliability`) lives in the same package and is specified in `web-console/reliability-dashboard.spec.md`. API request rate, 5xx error rate, and median latency are defined in `platform/api-reliability-metrics.spec.md` and SHALL NOT appear on this operational overview. Both dashboards share PatternFly secondary horizontal navigation (OP-DASH-26 / REL-DASH-06); the reliability dashboard's existing `platform:admin` access gate remains unchanged.
+The sibling **reliability dashboard** (`/dashboard/reliability`) lives in the same package and is specified in `web-console/reliability-dashboard.spec.md`. API request rate, 5xx error rate, and median latency are defined in `platform/api-reliability-metrics.spec.md` and SHALL NOT appear on this operational overview. Both dashboards share PatternFly secondary horizontal navigation; the reliability dashboard's existing `platform:admin` access gate remains unchanged.
+
+The current overview is intentionally limited to seven widgets: Resource summary, Gateway status, Sandbox status, Active sandboxes, Provisioning snapshot, Gateway releases, and Attention required. Older adoption, inventory, hub-cluster, and system-summary widgets remain only as compatibility code for saved layouts and are not part of the overview catalog or default layout.
 
 **Data-source direction:** Aggregate operational dashboard widgets SHALL prefer Prometheus-backed BFF routes over direct HyperShell REST list pagination. The API server exposes fleet-wide gauges from database state on its `/metrics` scrape; the BFF queries Prometheus and returns JSON to the browser adapter. HyperShell REST List APIs remain authoritative for resource collection pages (for example, the gateway table) and for metrics explicitly defined on REST list aggregation (for example, `gateway-releases`) but are not the preferred source for dashboard totals otherwise.
 
@@ -89,7 +91,7 @@ Access to the operational dashboard SHALL require an authenticated user with per
 
 The dashboard SHALL apply authorization scope before calculating or returning aggregate metrics. The browser SHALL NOT receive fleet aggregates and filter those aggregates locally.
 
-Users with gateway- or sandbox-scoped access SHALL see only gateways and sandboxes authorized for the signed-in user. A user with the `platform:admin` realm role SHALL see all gateways and sandboxes in the platform scope.
+Users with gateway- or sandbox-scoped access SHALL see only gateways and sandboxes authorized for the signed-in user. A user with the `platform:admin` realm role SHALL see all gateways and sandboxes in the platform scope. This resource-scope rule is independent of dashboard-navigation visibility: a non-admin sees the dashboard widgets populated from the resources they can access, while an admin sees the platform-wide resource totals and details.
 
 The dashboard SHALL display an `Admin` badge in the resource-summary widget title when the signed-in user has `platform:admin`. The badge SHALL NOT appear for non-admin users.
 
@@ -138,6 +140,21 @@ When OIDC is enabled, the BFF SHALL enforce authentication and resource authoriz
 - WHEN the user sends `GET /api/metrics/gateways`
 - THEN the BFF SHALL respond with HTTP `200`
 
+#### Scenario: Non-admin dashboard shows only authorized resources
+
+- GIVEN OIDC is enabled and the signed-in user can view only a subset of gateways and sandboxes
+- WHEN the user opens `/dashboard`
+- THEN the dashboard SHALL render the Overview and Usage destinations
+- AND every summary, status, attention, release, and trend value SHALL be calculated only from the authorized gateways and sandboxes
+- AND the user SHALL NOT see platform-wide totals for resources outside their scope
+
+#### Scenario: Admin dashboard shows all platform resources
+
+- GIVEN OIDC is enabled and the signed-in user has `platform:admin`
+- WHEN the user opens `/dashboard`
+- THEN every dashboard widget SHALL use the platform-wide authorized scope
+- AND the summary, status, attention, release, and trend values SHALL include all platform gateways and sandboxes
+
 ---
 
 ### Requirement: OP-DASH-05 -- SPA and BFF Route Surfaces
@@ -180,6 +197,30 @@ This requirement exists so the operational overview participates in the same cro
 - THEN **Operational** SHALL be selected
 - AND activating **Reliability** SHALL navigate to `/dashboard/reliability`
 
+### Requirement: OP-DASH-31 -- Dashboard Availability by Role
+
+The dashboard navigation SHALL expose exactly seven dashboard destinations:
+**Overview**, **Adoption**, **Provisioning**, **Inventory**, **Reliability**, **Usage**, and **Cost**.
+
+The navigation SHALL expose all seven destinations to a user with the `platform:admin` role.
+
+The navigation SHALL expose only **Overview** and **Usage** to an authenticated user without the `platform:admin` role.
+
+The navigation SHALL not expose an admin-only dashboard destination to a non-admin user as a disabled item or a hidden overflow item.
+
+#### Scenario: Non-admin sees the restricted dashboard set
+
+- GIVEN an authenticated user without the `platform:admin` role
+- WHEN the user views any dashboard secondary navigation
+- THEN the navigation SHALL show **Overview** and **Usage**
+- AND the navigation SHALL NOT show **Adoption**, **Provisioning**, **Inventory**, **Reliability**, or **Cost**
+
+#### Scenario: Administrator sees every dashboard
+
+- GIVEN an authenticated user with the `platform:admin` role
+- WHEN the user views any dashboard secondary navigation
+- THEN the navigation SHALL show **Overview**, **Adoption**, **Provisioning**, **Inventory**, **Reliability**, **Usage**, and **Cost**
+
 ---
 
 ### Requirement: OP-DASH-06 -- Gateway Sandbox Metrics Adapter
@@ -192,7 +233,7 @@ The adapter SHALL emit a `provisioned-sandboxes` metric whose `value` is the str
 
 When BFF `hourly_active_sandboxes` and `daily_active_sandboxes` are present, the adapter SHALL also emit optional `hourlyTrend` and `trend` per `platform/gateway-sandbox-active-trends.spec.md` GSAT-06. When a historical field is absent, the adapter SHALL omit the corresponding trend field only.
 
-The `provisioned-sandboxes` metric SHALL remain connected for the `usage-summary` sandboxes row (OP-DASH-13). The standalone `provisioned-sandboxes` grid widget is retired from the default layout and widget catalog (OP-DASH-11, OP-DASH-25).
+The `provisioned-sandboxes` metric SHALL remain connected for the Resource summary and Active sandboxes widgets. The standalone `provisioned-sandboxes` grid widget is retired from the default layout and widget catalog.
 
 A non-success BFF response for gateway sandboxes SHALL fail the entire `gateway-metrics` source (including `provisioned-gateways`, `provision-time`, and `provision-reliability`). Access control is enforced at the BFF route (dashboard-operator roles per OP-DASH-04).
 
@@ -323,9 +364,9 @@ The package SHALL maintain `DATA_SOURCES.md` documenting connected vs placeholde
 
 ---
 
-### Requirement: OP-DASH-27 -- Operational Overview Summary
+### Requirement: OP-DASH-32 -- Operational Overview Summary
 
-The operational overview SHALL include a **My resource summary** widget containing rows for Gateways, Sandboxes, Healthy resources, and Resources needing attention.
+The operational overview SHALL include a **Resource summary** widget containing rows for Gateways, Sandboxes, Healthy resources, and Resources needing attention.
 
 The summary SHALL calculate every row from the same authorized resource scope used by the dashboard metric routes.
 
@@ -345,7 +386,7 @@ When the signed-in user has `platform:admin`, the widget title SHALL display an 
 
 - GIVEN the signed-in user has `platform:admin`
 - WHEN the operational overview renders
-- THEN the My resource summary title SHALL include an `Admin` badge
+- THEN the Resource summary title SHALL include an `Admin` badge
 
 #### Scenario: Summary shows attention danger state
 
@@ -397,13 +438,13 @@ The widget SHALL remain available when the active-sandbox metric is available ev
 
 ### Requirement: OP-DASH-30 -- Attention Required Widget
 
-The overview SHALL include an **Attention required** widget below the My resource summary widget.
+The overview SHALL include an **Attention required** widget below the Resource summary widget.
 
-The widget SHALL show grouped counts for authorized resources requiring attention, including failed gateways, degraded gateways, expiring sandboxes, idle sandboxes, and orphaned sandboxes when those counts are available.
+The widget SHALL show grouped counts for authorized resources requiring attention, including failed gateways, degraded gateways, expiring sandboxes, and a combined **Idle or orphaned sandboxes** row when those counts are available.
 
 The widget SHALL show grouped counts rather than individual resource identities in the initial overview release. Individual resource rows are out of scope until the API exposes authorized resource identifiers and attention reasons.
 
-The widget SHALL link to the relevant gateway or sandbox resource list when the corresponding list route is available.
+The widget SHALL present grouped counts only. Resource-list navigation is out of scope for this overview release.
 
 #### Scenario: Attention widget shows grouped counts
 
@@ -576,7 +617,7 @@ The default layout template (`defaultDashboardLayoutTemplate`) SHALL place the c
 
 On `sm`, the seven overview widgets SHALL stack in the table order above. The dashboard SHALL retain widgetized-dashboard drag, resize, remove, add-widget, reset, and sanitized local persistence behavior at every supported breakpoint.
 
-The dashboard controls SHALL place manual refresh, reset-to-default, and add-widgets actions with the overview navigation. The range selector and last-successful-refresh treatment SHALL appear below the purpose statement.
+The dashboard SHALL place the manual refresh control and relative update label together beside the secondary navigation. The range selector and reset/add-widget controls SHALL appear above the grid, with reset and add-widget controls aligned to the right when space permits. The update label SHALL use `Updated under 1 minute ago`, `Updated 1 minute ago`, or `Updated X minutes ago` based on elapsed time since the last successful refresh.
 
 Widget titles in the layout template SHALL be localized via `localizeDashboardLayoutTemplate` using the package `messages` catalog.
 
@@ -593,7 +634,7 @@ Users SHALL be able to add widgets from the drawer, drag to rearrange, and remov
 
 ### Requirement: OP-DASH-11 -- Layout Persistence
 
-The dashboard SHALL persist the sanitized layout template to `localStorage` under the key `hypershell.operational-dashboard.layout.v46`.
+The dashboard SHALL persist the sanitized layout template to `localStorage` under the key `hypershell.operational-dashboard.layout.v47`.
 
 Each default-layout change that would leave saved positions incompatible with the new template SHALL bump the layout persistence key so browsers load the updated default instead of a stale saved grid. Documented bumps:
 
@@ -613,6 +654,7 @@ Each default-layout change that would leave saved positions incompatible with th
 | `v43` | Taller `sandbox-status` for Attention required labels (SSA-09) |
 | `v44` | Align `gateway-releases` height with `sandbox-status` on adoption row 2 |
 | `v46` | Replace the legacy multi-section dashboard with the seven-widget operational overview while preserving widgetized customization |
+| `v47` | Apply the current overview widget heights and spacing, including the taller resource summary, status, gateway-release, and attention widgets |
 
 On mount, a saved template SHALL be loaded when it parses as valid JSON and contains an array entry for every responsive variant (`xl`, `lg`, `md`, `sm`). Invalid or corrupt saved state SHALL fall back to the default template without surfacing an error to the user.
 
@@ -634,7 +676,7 @@ When persistence fails (for example, storage quota exceeded), the dashboard SHAL
 
 The `gateway-status` widget SHALL render a `GatewayStatusChart` donut using the shared `StatusDonutChart` primitive (`@patternfly/react-charts/victory` `ChartDonut`), driven by the `provisioned-gateways` metric's `status` and `value` fields.
 
-The default layout template SHALL place `gateway-status` at `GATEWAY_STATUS_WIDGET_HEIGHT`, equal to `USAGE_SUMMARY_WIDGET_HEIGHT` in the platform adoption section.
+The default layout template SHALL place `gateway-status` at `GATEWAY_STATUS_WIDGET_HEIGHT`. The sandbox-status widget SHALL use the same height. Gateway releases SHALL use its compact stat-panel height, currently equal to the status-widget height.
 
 The chart SHALL:
 
@@ -649,12 +691,12 @@ When `status` is absent or all bucket counts are zero, the chart area SHALL rend
 
 If the metric includes `trend` data, a `TrendSparklineChart` SHALL render below the donut with caption **Last 7 days** (`platform/gateway-fleet-total-trend.spec.md` GFT-06); otherwise the sparkline SHALL be omitted.
 
-#### Scenario: Degraded and failed counts appear in usage summary
+#### Scenario: Degraded and failed counts appear in gateway status
 
-- GIVEN the usage summary lists gateways with 2 failed and 3 degraded
-- WHEN the summary row renders
-- THEN failed and degraded counts SHALL appear with danger and warning status icons respectively
-- AND healthy-only fleets SHALL omit the exception status row
+- GIVEN the gateway status metric has 2 failed and 3 degraded gateways
+- WHEN the Gateway status widget renders
+- THEN failed and degraded segments SHALL appear with danger and warning colors respectively
+- AND healthy-only fleets SHALL omit those zero-count segments
 
 ---
 
@@ -812,20 +854,20 @@ The web-console host SHALL extract dashboard message IDs into its `locales/en.js
 
 Loading states SHALL use a `Spinner` with a localized `aria-label` on the initial load only (before any metrics are available). Empty, partial-failure, and total-failure states SHALL use PatternFly `EmptyState` or `Alert` with localized titles and bodies. Partial-failure warnings SHALL use the `warning` alert variant; total initial-load failure SHALL use the `danger` variant. The operational-dashboard-ui package SHALL declare localized `partialLoadWarningTitle` and `partialLoadWarningBody` messages (or equivalent IDs) for the warning shown when one or more metric sources fail but the grid still renders. Refresh-time partial failures MAY reuse the same warning copy or dedicated refresh-partial-failure messages; in all cases the alert SHALL state that some metrics could not be loaded or refreshed and that the dashboard may be incomplete or stale. Interactive trend and status icons SHALL expose localized `aria-label` values via `Tooltip` or button labels.
 
-#### Scenario: Page description introduces live metrics and refresh behavior
+#### Scenario: Page description introduces the operational overview
 
 - GIVEN the dashboard page loads
 - WHEN the description paragraph renders
-- THEN it SHALL summarize gateway fleet health, hub cluster capacity, and platform usage
-- AND it SHALL state that metrics refresh every 15 minutes and that Refresh updates them immediately
+- THEN it SHALL describe the current operational questions: what needs attention, whether gateways and sandboxes are healthy, and whether provisioning or capacity changed enough to investigate
+- AND the page controls SHALL provide a manual Refresh action and the selected historical range
 
 ---
 
-### Requirement: OP-DASH-20 -- Section Title Widgets
+### Legacy compatibility: Section-title widgets
 
-The dashboard SHALL support a `section-title` widget type for full-width section headers that group related metric widgets. Section titles are decorative labels only; they do not load metrics.
+The `section-title` widget type is retained only so older saved layouts can be sanitized safely. It is not part of the current overview default layout or add-widgets catalog. It does not load metrics.
 
-The default layout template SHALL include two `section-title` instances:
+Legacy layouts may contain these historical section-title instances:
 
 | Layout item `i` | Localized title | Message ID |
 | --- | --- | --- |
@@ -843,15 +885,7 @@ The `section-title` widget body SHALL render `SectionTitleCard` with the resolve
 - Render a borderless, transparent card shell (no box shadow)
 - Style the label as uppercase, subtle gray, small-caps typography (`.hypershell-dashboard-section-title`)
 
-Users MAY add additional `section-title` widgets from the add-widgets drawer. New instances SHALL use the localized default label `app.dashboard.widget.sectionTitle` until the layout item `i` is mapped in `SECTION_TITLE_MESSAGE_BY_ID`.
-
-#### Scenario: Section titles label each dashboard region
-
-- GIVEN the default layout template is active
-- WHEN the dashboard grid renders on a four-column breakpoint
-- THEN a localized **Platform adoption** header SHALL appear full width above the adoption widgets
-- AND a localized **Hub cluster** header SHALL appear full width above the hub cluster widgets
-- AND neither section title SHALL show a widget card header or border chrome
+Existing saved section-title entries may continue to render using their localized legacy labels, but users cannot add new section-title widgets from the current overview catalog.
 
 ---
 
@@ -899,9 +933,9 @@ The host mock adapter (`createMockDashboardControlPlane`) MAY introduce an artif
 
 ---
 
-### Requirement: OP-DASH-22 -- Platform Inventory Summary
+### Legacy compatibility: Platform Inventory Summary (OP-DASH-22)
 
-The operational dashboard SHALL include an `inventory-summary` widget that renders platform inventory totals and top dimensions from the `managed-clusters` metric defined in `platform/platform-inventory.spec.md` (PI-05, PI-06).
+Historical layouts may contain an `inventory-summary` widget that renders platform inventory totals and top dimensions from the `managed-clusters` metric defined in `platform/platform-inventory.spec.md` (PI-05, PI-06). It is not part of the current overview default layout or add-widgets catalog.
 
 The default layout template SHALL add a **Platform inventory** section below the hub cluster section:
 
@@ -928,16 +962,16 @@ The default layout changes in this requirement are covered by the layout persist
 
 ---
 
-### Requirement: OP-DASH-21 -- Optional Platform Inventory Widgets
+### Legacy compatibility: Optional Platform Inventory Widgets (OP-DASH-21)
 
-The widget catalog SHALL register optional inventory detail widgets defined in `platform/platform-inventory.spec.md` (PI-07):
+The implementation retains optional inventory detail renderers defined in `platform/platform-inventory.spec.md` (PI-07) only for compatibility with historical saved layouts:
 
 - `managed-cluster-providers` - provider donut driven by `managed-clusters.inventoryProviders` (on default layout; OP-DASH-22)
 - `managed-cluster-regions` - placement donut driven by `managed-clusters.inventoryRegions` (`{region} ({provider})` keys; on default layout; OP-DASH-22)
 
 The widget catalog SHALL NOT register standalone `managed-clusters`, `managed-cluster-status`, `managed-databases`, or `managed-database-status` widget types: the ManagedDatabase resource no longer exists (see `platform/openshell-gateway-database.spec.md`), and a standalone cluster count or cluster status donut duplicates the totals and breakdowns already covered below. Cluster totals SHALL be presented through `inventory-summary` (OP-DASH-22); dimension breakdowns SHALL use the default-layout provider and region donut widgets above. No inventory status donut widget SHALL exist.
 
-These optional widget types SHALL be available in the add-widgets drawer when not already on the grid. `managed-cluster-providers` and `managed-cluster-regions` SHALL also appear in `defaultDashboardLayoutTemplate` (OP-DASH-22).
+These widget types SHALL not be offered in the current overview add-widgets drawer or default layout. Existing saved entries may render until removed by the normal retired-widget sanitization path.
 
 A separate `/dashboard/inventory` route SHALL NOT be added in version 1.
 

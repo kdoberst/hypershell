@@ -435,10 +435,8 @@ export function GatewayReleasesCard({
 }
 
 export function ActiveSandboxesCard({
-  lastSuccessfulRefresh,
   metric,
 }: Readonly<{
-  lastSuccessfulRefresh: Date;
   metric: OperationalMetric;
 }>) {
   const intl = useIntl();
@@ -456,18 +454,6 @@ export function ActiveSandboxesCard({
         ) : (
           <SummaryUnavailableValue />
         )}
-        <StackItem>
-          <div className="hypershell-dashboard-compact-row">
-            <FormattedMessage {...messages.lastSuccessfulRefreshShort} />
-            <strong>
-              {intl.formatTime(lastSuccessfulRefresh, {
-                hour: "2-digit",
-                minute: "2-digit",
-                timeZoneName: "short",
-              })}
-            </strong>
-          </div>
-        </StackItem>
       </Stack>
     </WidgetContent>
   );
@@ -505,7 +491,7 @@ export function ProvisioningSnapshotCard({
     >
       <DescriptionList
         isHorizontal
-        className="hypershell-dashboard-compact-list"
+        className="hypershell-dashboard-compact-list hypershell-dashboard-provisioning-snapshot"
       >
         <DescriptionListGroup>
           <DescriptionListTerm>
@@ -1315,7 +1301,10 @@ export function AttentionRequiredCard({
   const counts = [
     [messages.gatewayStatusFailedGateways, gateway?.status?.failed ?? 0],
     [messages.gatewayStatusDegradedGateways, gateway?.status?.degraded ?? 0],
-    [messages.sandboxAttentionExpiringSoon, sandboxes?.expiringSandboxes ?? 0],
+    [
+      messages.sandboxAttentionExpiringSandboxes,
+      sandboxes?.expiringSandboxes ?? 0,
+    ],
     [
       messages.sandboxAttentionIdleOrOrphaned,
       (sandboxes?.idleSandboxes ?? 0) + (sandboxes?.orphanedSandboxes ?? 0),
@@ -1328,6 +1317,7 @@ export function AttentionRequiredCard({
       {hasAttention ? (
         <DescriptionList
           isHorizontal
+          className="hypershell-dashboard-attention-required"
           aria-label={intl.formatMessage(messages.attentionRequiredWidget)}
         >
           {counts.map(([label, count]) =>

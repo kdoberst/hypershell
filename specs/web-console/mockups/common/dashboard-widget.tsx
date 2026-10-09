@@ -16,11 +16,13 @@ import { EllipsisVIcon, GripVerticalIcon } from "@patternfly/react-icons";
 
 export function DashboardWidget({
   title,
+  icon,
   children,
   style,
   adminOnly = false,
 }: {
   title: string;
+  icon?: React.ReactNode;
   children: React.ReactNode;
   style?: React.CSSProperties;
   adminOnly?: boolean;
@@ -42,6 +44,7 @@ export function DashboardWidget({
         }}
       >
         <span style={{ alignItems: "center", display: "flex", gap: 8 }}>
+          {icon}
           <Content
             style={{
               fontSize: 13,
