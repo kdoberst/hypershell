@@ -19,6 +19,10 @@ import {
 
 const gibibyteDivisor = 1024 ** 3;
 
+function rangePath(path: string, timeRange: 7 | 30 | undefined): string {
+  return timeRange === 30 ? `${path}?range=30` : path;
+}
+
 interface DailyTrendPoint {
   date: string;
   value: number;
@@ -304,13 +308,16 @@ function formatSuccessRatePercent(value: number): string {
 }
 
 async function fetchGatewayProvisionOutcomesMetric(
-  signal?: AbortSignal,
+  context: DashboardInvocationContext,
 ): Promise<OperationalMetric | undefined> {
   try {
-    const response = await fetch("/api/metrics/gateway-provision-outcomes", {
-      credentials: "same-origin",
-      signal,
-    });
+    const response = await fetch(
+      rangePath("/api/metrics/gateway-provision-outcomes", context.timeRange),
+      {
+        credentials: "same-origin",
+        signal: context.signal,
+      },
+    );
     if (!response.ok) {
       return undefined;
     }
@@ -350,13 +357,16 @@ async function fetchGatewayProvisionOutcomesMetric(
 }
 
 async function fetchGatewayProvisionDurationMetric(
-  signal?: AbortSignal,
+  context: DashboardInvocationContext,
 ): Promise<OperationalMetric | undefined> {
   try {
-    const response = await fetch("/api/metrics/gateway-provision-duration", {
-      credentials: "same-origin",
-      signal,
-    });
+    const response = await fetch(
+      rangePath("/api/metrics/gateway-provision-duration", context.timeRange),
+      {
+        credentials: "same-origin",
+        signal: context.signal,
+      },
+    );
     if (!response.ok) {
       return undefined;
     }
@@ -400,12 +410,15 @@ function gatewayDisplayCountsToMetric(
 }
 
 async function fetchGatewaySandboxesMetric(
-  signal?: AbortSignal,
+  context: DashboardInvocationContext,
 ): Promise<OperationalMetric> {
-  const response = await fetch("/api/metrics/gateway-sandboxes", {
-    credentials: "same-origin",
-    signal,
-  });
+  const response = await fetch(
+    rangePath("/api/metrics/gateway-sandboxes", context.timeRange),
+    {
+      credentials: "same-origin",
+      signal: context.signal,
+    },
+  );
   if (!response.ok) {
     throw new Error(
       `Failed to fetch gateway sandbox metrics: ${String(response.status)}`,
@@ -459,12 +472,15 @@ function isAbortError(error: unknown): boolean {
 }
 
 async function fetchGatewayPrometheusMetric(
-  signal?: AbortSignal,
+  context: DashboardInvocationContext,
 ): Promise<OperationalMetric> {
-  const response = await fetch("/api/metrics/gateways", {
-    credentials: "same-origin",
-    signal,
-  });
+  const response = await fetch(
+    rangePath("/api/metrics/gateways", context.timeRange),
+    {
+      credentials: "same-origin",
+      signal: context.signal,
+    },
+  );
   if (!response.ok) {
     throw new Error(
       `Failed to fetch gateway metrics: ${String(response.status)}`,
@@ -488,15 +504,15 @@ async function fetchGatewayPrometheusMetrics(
   context: DashboardInvocationContext,
 ): Promise<OperationalMetric[]> {
   const [gatewayMetric, sandboxMetric] = await Promise.all([
-    fetchGatewayPrometheusMetric(context.signal),
-    fetchGatewaySandboxesMetric(context.signal),
+    fetchGatewayPrometheusMetric(context),
+    fetchGatewaySandboxesMetric(context),
   ]);
 
   const metrics: OperationalMetric[] = [gatewayMetric, sandboxMetric];
 
   const [provisionTimeMetric, provisionReliabilityMetric] = await Promise.all([
-    fetchGatewayProvisionDurationMetric(context.signal),
-    fetchGatewayProvisionOutcomesMetric(context.signal),
+    fetchGatewayProvisionDurationMetric(context),
+    fetchGatewayProvisionOutcomesMetric(context),
   ]);
   if (provisionTimeMetric !== undefined) {
     metrics.push(provisionTimeMetric);
@@ -819,6 +835,7 @@ export function createDashboardControlPlaneAdapter(): DashboardControlPlane {
         ...(failedSources.length > 0 ? { failedSources } : {}),
         lastSuccessfulRefresh: new Date(),
         metrics,
+        timeRange: context.timeRange ?? 7,
       };
     },
 

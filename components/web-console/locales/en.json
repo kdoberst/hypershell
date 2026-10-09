@@ -35,9 +35,25 @@
     "defaultMessage": "(last 5 minutes)",
     "description": "Lookback period shown with the current API reliability metric value."
   },
+  "app.dashboard.attention.none": {
+    "defaultMessage": "No resources need attention",
+    "description": "Empty state for the attention-required widget."
+  },
+  "app.dashboard.badge.admin": {
+    "defaultMessage": "Admin",
+    "description": "Badge indicating an administrator resource scope."
+  },
   "app.dashboard.description": {
-    "defaultMessage": "Live view of gateway fleet health, hub cluster capacity, and platform adoption. Metrics refresh every 15 minutes.",
+    "defaultMessage": "A compact landing page for the current state of the resources you are allowed to operate.",
     "description": "Supporting text on the operational dashboard page."
+  },
+  "app.dashboard.duration.minutesSeconds": {
+    "defaultMessage": "{minutes}m {seconds}s",
+    "description": "Compact minutes and seconds duration."
+  },
+  "app.dashboard.gatewayReleases.help": {
+    "defaultMessage": "Gateway counts grouped by the resolved release version.",
+    "description": "Supporting text for the gateway releases widget."
   },
   "app.dashboard.gatewayReleases.summaryAriaLabel": {
     "defaultMessage": "Gateways by release",
@@ -59,9 +75,17 @@
     "defaultMessage": "Degraded",
     "description": "Legend label for degraded gateways."
   },
+  "app.dashboard.gatewayStatus.degradedGateways": {
+    "defaultMessage": "Degraded gateways",
+    "description": "Attention widget label for degraded gateways."
+  },
   "app.dashboard.gatewayStatus.failed": {
     "defaultMessage": "Failed",
     "description": "Legend label for failed gateways."
+  },
+  "app.dashboard.gatewayStatus.failedGateways": {
+    "defaultMessage": "Failed gateways",
+    "description": "Attention widget label for failed gateways."
   },
   "app.dashboard.gatewayStatus.healthy": {
     "defaultMessage": "Healthy",
@@ -119,6 +143,10 @@
     "defaultMessage": "Last refreshed: {timestamp}",
     "description": "Timestamp shown when operational dashboard metrics were last loaded successfully."
   },
+  "app.dashboard.lastSuccessfulRefreshShort": {
+    "defaultMessage": "Last successful refresh",
+    "description": "Compact refresh timestamp label inside a dashboard widget."
+  },
   "app.dashboard.loadError.body": {
     "defaultMessage": "An unexpected error occurred while loading dashboard metrics.",
     "description": "Recovery guidance when operational dashboard metrics cannot be loaded."
@@ -167,17 +195,41 @@
     "defaultMessage": "Metric unavailable",
     "description": "Heading shown when an individual dashboard metric is missing."
   },
+  "app.dashboard.nav.adoption": {
+    "defaultMessage": "Adoption",
+    "description": "Dashboard navigation label for adoption."
+  },
   "app.dashboard.nav.ariaLabel": {
     "defaultMessage": "Dashboard views",
     "description": "Accessible name for the secondary navigation between operational and reliability dashboards."
+  },
+  "app.dashboard.nav.cost": {
+    "defaultMessage": "Cost",
+    "description": "Dashboard navigation label for cost."
+  },
+  "app.dashboard.nav.inventory": {
+    "defaultMessage": "Inventory",
+    "description": "Dashboard navigation label for inventory."
   },
   "app.dashboard.nav.operational": {
     "defaultMessage": "Operational",
     "description": "Secondary navigation label for the operational dashboard route."
   },
+  "app.dashboard.nav.overview": {
+    "defaultMessage": "Overview",
+    "description": "Dashboard navigation label for the operational overview."
+  },
+  "app.dashboard.nav.provisioning": {
+    "defaultMessage": "Provisioning",
+    "description": "Dashboard navigation label for provisioning."
+  },
   "app.dashboard.nav.reliability": {
     "defaultMessage": "Reliability",
     "description": "Secondary navigation label for the reliability dashboard route."
+  },
+  "app.dashboard.nav.usage": {
+    "defaultMessage": "Usage",
+    "description": "Dashboard navigation label for usage."
   },
   "app.dashboard.nodeStatus.ariaDesc": {
     "defaultMessage": "Node count by readiness",
@@ -290,6 +342,18 @@
   "app.dashboard.provisionTime.statsAriaLabel": {
     "defaultMessage": "Gateway provision duration statistics",
     "description": "Accessible label for the provision time statistics description list."
+  },
+  "app.dashboard.provisioning.inProgress": {
+    "defaultMessage": "In progress",
+    "description": "Label for gateways currently provisioning."
+  },
+  "app.dashboard.provisioning.medianTime": {
+    "defaultMessage": "Median time to ready",
+    "description": "Label for median gateway provisioning duration."
+  },
+  "app.dashboard.provisioning.snapshotHelp": {
+    "defaultMessage": "Open Provisioning for failure reasons and time-to-ready trends.",
+    "description": "Guidance displayed in the provisioning snapshot widget."
   },
   "app.dashboard.reconciliationChart.accumulating": {
     "defaultMessage": "Trend data is accumulating - check back in a few minutes",
@@ -412,8 +476,16 @@
     "description": "Main heading on the reliability dashboard page."
   },
   "app.dashboard.resetToDefault": {
-    "defaultMessage": "Reset to default",
+    "defaultMessage": "Reset to default layout",
     "description": "Label for restoring the operational dashboard default layout."
+  },
+  "app.dashboard.resourceSummary.help": {
+    "defaultMessage": "Counts respect your fleet and environment access.",
+    "description": "Scope guidance in the resource summary widget."
+  },
+  "app.dashboard.sandboxAttention.idleOrOrphaned": {
+    "defaultMessage": "Idle or orphaned sandboxes",
+    "description": "Combined attention label for idle and orphaned sandboxes."
   },
   "app.dashboard.sandboxStatus.active": {
     "defaultMessage": "Active",
@@ -483,6 +555,10 @@
     "defaultMessage": "Gateways",
     "description": "Summary label for provisioned gateways."
   },
+  "app.dashboard.summary.healthyResources": {
+    "defaultMessage": "Healthy resources",
+    "description": "Summary row for healthy authorized gateways and sandboxes."
+  },
   "app.dashboard.summary.inventoryAriaLabel": {
     "defaultMessage": "Platform inventory metrics",
     "description": "Accessible label for the platform inventory summary widget."
@@ -527,6 +603,10 @@
     "defaultMessage": "Users",
     "description": "Summary label for registered users."
   },
+  "app.dashboard.summary.resourcesNeedingAttention": {
+    "defaultMessage": "Resources needing attention",
+    "description": "Summary row for authorized resources needing attention."
+  },
   "app.dashboard.summary.sandboxes": {
     "defaultMessage": "Sandboxes",
     "description": "Label for provisioned sandboxes on the operational dashboard."
@@ -555,8 +635,20 @@
     "defaultMessage": "Usage metrics",
     "description": "Accessible label for the usage metrics list in the summary widget."
   },
+  "app.dashboard.timeRange.label": {
+    "defaultMessage": "Time range",
+    "description": "Accessible label for the operational dashboard time range."
+  },
+  "app.dashboard.timeRange.last30Days": {
+    "defaultMessage": "Last 30 days",
+    "description": "Thirty-day operational dashboard range option."
+  },
+  "app.dashboard.timeRange.last7Days": {
+    "defaultMessage": "Last 7 days",
+    "description": "Seven-day operational dashboard range option."
+  },
   "app.dashboard.title": {
-    "defaultMessage": "Operational",
+    "defaultMessage": "Operational overview",
     "description": "Main heading on the operational dashboard page."
   },
   "app.dashboard.trend.last24Hours": {
@@ -603,6 +695,10 @@
     "defaultMessage": "{percent}% capacity{separator}{value} of {total} {unit}",
     "description": "Tooltip for utilization status in the system summary widget."
   },
+  "app.dashboard.widget.activeSandboxes": {
+    "defaultMessage": "Active sandboxes",
+    "description": "Title for the active sandboxes dashboard widget."
+  },
   "app.dashboard.widget.apiErrorRate": {
     "defaultMessage": "API error rate",
     "description": "Title for the API 5xx error rate reliability widget."
@@ -615,6 +711,10 @@
     "defaultMessage": "API request rate",
     "description": "Title for the API request rate reliability widget."
   },
+  "app.dashboard.widget.attentionRequired": {
+    "defaultMessage": "Attention required",
+    "description": "Title for the operational dashboard attention widget."
+  },
   "app.dashboard.widget.cpu": {
     "defaultMessage": "CPU",
     "description": "Title for the CPU utilization dashboard widget."
@@ -624,7 +724,7 @@
     "description": "Title for the gateway releases dashboard widget."
   },
   "app.dashboard.widget.gatewayStatus": {
-    "defaultMessage": "Gateways",
+    "defaultMessage": "Gateway status",
     "description": "Title for the gateways dashboard widget."
   },
   "app.dashboard.widget.inventorySummary": {
@@ -663,6 +763,10 @@
     "defaultMessage": "Provisioned gateways",
     "description": "Title for the provisioned gateways dashboard widget."
   },
+  "app.dashboard.widget.provisioningSnapshot": {
+    "defaultMessage": "Provisioning snapshot",
+    "description": "Title for the operational provisioning snapshot widget."
+  },
   "app.dashboard.widget.reconciliationFailures": {
     "defaultMessage": "Reconciliation failures",
     "description": "Title for the reconciliation failures dashboard widget."
@@ -690,6 +794,10 @@
   "app.dashboard.widget.reliabilitySummary": {
     "defaultMessage": "Reliability summary",
     "description": "Title for the reliability summary dashboard widget."
+  },
+  "app.dashboard.widget.resourceSummary": {
+    "defaultMessage": "My resource summary",
+    "description": "Title for the authorized resource summary widget."
   },
   "app.dashboard.widget.sandboxStatus": {
     "defaultMessage": "Sandbox status",

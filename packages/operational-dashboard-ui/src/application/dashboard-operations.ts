@@ -3,6 +3,7 @@ import type {
   DashboardFailedSourceId,
   DashboardInvocationContext,
   DashboardOperations,
+  DashboardTimeRange,
   DashboardWorkflowRuntime,
   OperationalDashboardMetrics,
 } from "./dashboard-types";
@@ -74,10 +75,12 @@ async function loadMetricsWithProbes(
   probes: DashboardProbePublisher,
   runtime: DashboardWorkflowRuntime,
   signal?: AbortSignal,
+  timeRange: DashboardTimeRange = 7,
 ): Promise<OperationalDashboardMetrics> {
   const correlationId = runtime.createCorrelationId();
   const context: DashboardInvocationContext = {
     correlationId,
+    timeRange,
     ...(signal === undefined ? {} : { signal }),
   };
   const occurredAt = new Date().toISOString();
@@ -132,13 +135,14 @@ export function createDashboardOperations({
   runtime = defaultRuntime,
 }: DashboardOperationDependencies): DashboardOperations {
   return {
-    getOperationalMetrics: (signal) =>
+    getOperationalMetrics: (signal, timeRange = 7) =>
       loadMetricsWithProbes(
         "get-operational-metrics",
         (context) => controlPlane.getOperationalMetrics(context),
         probes,
         runtime,
         signal,
+        timeRange,
       ),
     getReliabilityMetrics: (signal) =>
       loadMetricsWithProbes(

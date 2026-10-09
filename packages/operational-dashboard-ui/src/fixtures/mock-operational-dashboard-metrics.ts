@@ -95,17 +95,17 @@ export const mockOperationalDashboardMetrics: OperationalDashboardMetrics =
         value: "97",
       }),
       Object.freeze({
-        expiringSandboxes: 12,
+        expiringSandboxes: 4,
         hourlyTrend: Object.freeze({
           points: Object.freeze(buildHourlyTrendPoints(180, 1)),
         }),
         id: "provisioned-sandboxes",
-        idleSandboxes: 7,
-        orphanedSandboxes: 3,
+        idleSandboxes: 3,
+        orphanedSandboxes: 1,
         trend: Object.freeze({
-          points: Object.freeze(buildSevenDayTrendPoints(190, 3)),
+          points: Object.freeze(buildSevenDayTrendPoints(20, 2)),
         }),
-        value: "214",
+        value: "28",
       }),
       Object.freeze({
         id: "gateway-releases",

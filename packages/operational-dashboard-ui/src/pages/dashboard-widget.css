@@ -2,6 +2,37 @@
   flex-shrink: 0;
 }
 
+.hypershell-dashboard-navigation {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pf-t--global--spacer--xs);
+  justify-content: space-between;
+}
+
+.hypershell-dashboard-purpose {
+  background: var(--pf-t--global--background--color--primary--default);
+  border-inline-start: 4px solid var(--pf-t--global--color--brand--default);
+  font-size: var(--pf-t--global--font--size--sm);
+  margin-block: var(--pf-t--global--spacer--md);
+  padding: var(--pf-t--global--spacer--sm) var(--pf-t--global--spacer--md);
+}
+
+.hypershell-dashboard-purpose > div {
+  margin-block-start: var(--pf-t--global--spacer--xs);
+}
+
+.hypershell-dashboard-compact-row {
+  display: flex;
+  font-size: var(--pf-t--global--font--size--sm);
+  justify-content: space-between;
+}
+
+.hypershell-dashboard-compact-list .pf-v6-c-description-list__group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
 .hypershell-dashboard-last-refreshed {
   color: var(--pf-t--global--text--color--subtle);
   font-size: var(--pf-t--global--font--size--sm);
@@ -15,10 +46,55 @@
   --pf-v6-c-card__body--PaddingInlineStart: var(--pf-t--global--spacer--sm);
 }
 
+.hypershell-dashboard-resource-summary {
+  display: grid;
+  gap: var(--pf-t--global--spacer--md);
+  width: 100%;
+}
+
+.hypershell-dashboard-resource-summary .pf-v6-c-description-list__group {
+  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+}
+
+.hypershell-dashboard-resource-summary .pf-v6-c-description-list__term {
+  font-weight: var(--pf-t--global--font--weight--body--default);
+}
+
+.hypershell-dashboard-resource-summary .pf-v6-c-description-list__description {
+  font-weight: var(--pf-t--global--font--weight--body--bold);
+  justify-self: end;
+  text-align: right;
+}
+
+.hypershell-dashboard-resource-summary__value {
+  align-items: center;
+  display: grid;
+  gap: var(--pf-t--global--spacer--xs);
+  grid-template-columns: 1.25rem minmax(3rem, auto);
+}
+
+.hypershell-dashboard-resource-summary__indicator {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+  min-width: 1.25rem;
+}
+
+.hypershell-dashboard-resource-summary__value > :last-child {
+  text-align: end;
+}
+
 .hypershell-dashboard-widget-help-text {
   color: var(--pf-t--global--text--color--subtle);
   font-size: var(--pf-t--global--font--size--sm);
-  margin-block: var(--pf-t--global--spacer--sm) 0;
+  margin-block: 0;
+}
+
+.hypershell-dashboard-widget-card > .pf-v6-c-divider {
+  margin-block: var(--pf-t--global--spacer--sm);
 }
 
 .hypershell-dashboard-metric-card {

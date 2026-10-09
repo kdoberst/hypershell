@@ -7,6 +7,8 @@ export interface OperationalMetricTrend {
   points: readonly OperationalMetricTrendPoint[];
 }
 
+export type DashboardTimeRange = 7 | 30;
+
 export interface OperationalMetricStatus {
   degraded?: number;
   failed?: number;
@@ -99,10 +101,12 @@ export interface OperationalDashboardMetrics {
   failedSources?: readonly DashboardFailedSourceId[];
   lastSuccessfulRefresh: Date;
   metrics: readonly OperationalMetric[];
+  timeRange?: DashboardTimeRange;
 }
 
 export interface DashboardInvocationContext {
   correlationId: string;
+  timeRange?: DashboardTimeRange;
   signal?: AbortSignal;
 }
 
@@ -120,6 +124,7 @@ export interface DashboardControlPlane {
 export interface DashboardOperations {
   getOperationalMetrics(
     signal?: AbortSignal,
+    timeRange?: DashboardTimeRange,
   ): Promise<OperationalDashboardMetrics>;
   getReliabilityMetrics(
     signal?: AbortSignal,
