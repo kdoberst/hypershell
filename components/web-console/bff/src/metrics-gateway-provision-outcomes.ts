@@ -238,15 +238,17 @@ export async function queryGatewayProvisionOutcomes(
   prometheusUrl: MetricsSource,
   timeoutMs: number,
   namespace?: string,
+  rangeDays?: 7 | 30,
 ): Promise<GatewayProvisionOutcomes> {
   const successSelector = outcomeMetricSelector(namespace, "success");
   const failureSelector = outcomeMetricSelector(namespace, "failure");
   const durationCountMetricName = durationCountMetric(namespace);
-  const success24hQuery = `sum(increase(gateway_provision_outcomes_total${successSelector}[24h]))`;
-  const failure24hQuery = `sum(increase(gateway_provision_outcomes_total${failureSelector}[24h]))`;
+  const window = rangeDays === undefined ? "24h" : `${String(rangeDays)}d`;
+  const success24hQuery = `sum(increase(gateway_provision_outcomes_total${successSelector}[${window}]))`;
+  const failure24hQuery = `sum(increase(gateway_provision_outcomes_total${failureSelector}[${window}]))`;
   const successHourlyQuery = `sum(increase(gateway_provision_outcomes_total${successSelector}[1h]))`;
   const failureHourlyQuery = `sum(increase(gateway_provision_outcomes_total${failureSelector}[1h]))`;
-  const durationCount24hQuery = `sum(increase(${durationCountMetricName}[24h]))`;
+  const durationCount24hQuery = `sum(increase(${durationCountMetricName}[${window}]))`;
   const durationCountLifetimeQuery = `sum(${durationCountMetricName})`;
   const durationCountHourlyQuery = `sum(increase(${durationCountMetricName}[1h]))`;
 

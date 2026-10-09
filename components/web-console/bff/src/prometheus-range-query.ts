@@ -53,6 +53,10 @@ export function formatHourLabel(unixSeconds: number): string {
 }
 
 export function sevenDayUtcCalendarRange(): { end: number; start: number } {
+  return utcCalendarRange(7);
+}
+
+export function utcCalendarRange(days: 7 | 30): { end: number; start: number } {
   const now = Date.now();
   const today = new Date(now);
   const utcTodayStart = Date.UTC(
@@ -64,8 +68,7 @@ export function sevenDayUtcCalendarRange(): { end: number; start: number } {
   return {
     end: Math.floor(now / 1000),
     start: Math.floor(
-      (utcTodayStart - (dailyRangeLookbackDays - 1) * 24 * 60 * 60 * 1000) /
-        1000,
+      (utcTodayStart - (days - 1) * 24 * 60 * 60 * 1000) / 1000,
     ),
   };
 }

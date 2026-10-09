@@ -562,29 +562,21 @@ The dashboard page SHALL derive partial-failure warnings from the adapter result
 
 The dashboard SHALL use PatternFly's `@patternfly/widgetized-dashboard` (`GridLayout`, `WidgetDrawer`, `AddWidgetsButton`) with a four-column grid on `xl`, `lg`, and `md` breakpoints and a single-column stack on `sm`.
 
-The default layout template (`defaultDashboardLayoutTemplate`) SHALL place these widgets. Each section begins with a full-width `section-title` row (OP-DASH-20); metric widgets in that section start on the row below the title.
+The default layout template (`defaultDashboardLayoutTemplate`) SHALL place the compact overview widgets from the approved parity story. The overview SHALL NOT include the former Hub cluster, Platform adoption, or Platform inventory sections. Those detailed concerns belong on their corresponding dashboard routes.
 
 | Widget type | Layout item `i` | Default position (4-column) |
 | --- | --- | --- |
-| `section-title` | `section-title#platform-adoption` | Full width, row 0 (platform adoption header) |
-| `usage-summary` | `usage-summary#1` | Column 0, platform adoption; height `REGISTERED_USERS_WIDGET_HEIGHT` (see RU-06) |
-| `registered-users` | `registered-users#1` | Columns 1–2, platform adoption, spans two columns; height `REGISTERED_USERS_WIDGET_HEIGHT` (see RU-06) |
-| `gateway-status` | `gateway-status#1` | Column 3, platform adoption top row; height `ADOPTION_GATEWAY_STATUS_WIDGET_HEIGHT` |
-| `gateway-releases` | `gateway-releases#1` | Column 3, platform adoption second row (below gateway status); height `GATEWAY_RELEASES_WIDGET_HEIGHT` (see OP-DASH-25) |
-| `section-title` | `section-title#hub-cluster` | Full width, hub cluster header row |
-| `system-summary` | `system-summary#1` | Column 0, hub cluster (spans two rows; height `HUB_CLUSTER_SECTION_HEIGHT`) |
-| `memory` | `memory#1` | Column 1, hub cluster row 1 |
-| `cpu` | `cpu#1` | Column 2, hub cluster row 1 |
-| `nodes` | `nodes#1` | Column 3, hub cluster row 1 |
-| `pods` | `pods#1` | Column 1, hub cluster row 2 |
-| `provision-time` | `provision-time#1` | Column 2, hub cluster row 2 |
-| `provision-reliability` | `provision-reliability#1` | Column 3, hub cluster row 2 |
+| `resource-summary` | `resource-summary#1` | Columns 0-1, row 1 |
+| `gateway-status` | `gateway-status#1` | Column 2, row 1 |
+| `sandbox-status` | `sandbox-status#1` | Column 3, row 1 |
+| `active-sandboxes` | `active-sandboxes#1` | Columns 0-1, row 2 |
+| `provisioning-snapshot` | `provisioning-snapshot#1` | Column 2, row 2 |
+| `gateway-releases` | `gateway-releases#1` | Column 3, row 2 |
+| `attention-required` | `attention-required#1` | Columns 0-1, row 3 |
 
-The hub cluster section SHALL use a two-row grid beside `system-summary`. Row 1 SHALL place `memory` and `cpu` at `UTILIZATION_WIDGET_HEIGHT`, and `nodes` at `NODE_STATUS_WIDGET_HEIGHT`. Row 2 SHALL place `pods` at `POD_CAPACITY_WIDGET_HEIGHT`, `provision-time` at `PROVISION_TIME_WIDGET_HEIGHT`, and `provision-reliability` at `PROVISION_RELIABILITY_WIDGET_HEIGHT`. `UTILIZATION_WIDGET_HEIGHT` and `POD_CAPACITY_WIDGET_HEIGHT` are taller than `NODE_STATUS_WIDGET_HEIGHT` so utilization widgets can show the primary chart and 7-day usage trend sparkline (HCUT-08).
+On `sm`, the seven overview widgets SHALL stack in the table order above. The dashboard SHALL retain widgetized-dashboard drag, resize, remove, add-widget, reset, and sanitized local persistence behavior at every supported breakpoint.
 
-On `sm`, widgets SHALL stack in section order: platform adoption title, adoption metrics (`usage-summary`, `gateway-status`, `gateway-releases`, `registered-users`), hub cluster title, then hub cluster metrics (`system-summary`, `memory`, `cpu`, `nodes`, `pods`, `provision-time`, `provision-reliability`).
-
-The page header SHALL place the localized last-refreshed timestamp, manual refresh control, reset-to-default link, and add-widgets button in the top-right column, stacked vertically with compact spacing. The grid SHALL NOT use a separate sticky toolbar between the page header and widgets. The last-refreshed timestamp SHALL be formatted from `lastSuccessfulRefresh`. The page description SHALL describe v1 scope and the 15-minute refresh interval without duplicating refresh instructions already shown in the timestamp area.
+The dashboard controls SHALL place manual refresh, reset-to-default, and add-widgets actions with the overview navigation. The range selector and last-successful-refresh treatment SHALL appear below the purpose statement.
 
 Widget titles in the layout template SHALL be localized via `localizeDashboardLayoutTemplate` using the package `messages` catalog.
 
@@ -601,7 +593,7 @@ Users SHALL be able to add widgets from the drawer, drag to rearrange, and remov
 
 ### Requirement: OP-DASH-11 -- Layout Persistence
 
-The dashboard SHALL persist the sanitized layout template to `localStorage` under the key `hypershell.operational-dashboard.layout.v44`.
+The dashboard SHALL persist the sanitized layout template to `localStorage` under the key `hypershell.operational-dashboard.layout.v46`.
 
 Each default-layout change that would leave saved positions incompatible with the new template SHALL bump the layout persistence key so browsers load the updated default instead of a stale saved grid. Documented bumps:
 
@@ -620,6 +612,7 @@ Each default-layout change that would leave saved positions incompatible with th
 | `v42` | Remove the `managed-database-status` widget and widen `managed-cluster-regions` back across columns 2-3; the ManagedDatabase resource no longer exists (OP-DASH-22) |
 | `v43` | Taller `sandbox-status` for Attention required labels (SSA-09) |
 | `v44` | Align `gateway-releases` height with `sandbox-status` on adoption row 2 |
+| `v46` | Replace the legacy multi-section dashboard with the seven-widget operational overview while preserving widgetized customization |
 
 On mount, a saved template SHALL be loaded when it parses as valid JSON and contains an array entry for every responsive variant (`xl`, `lg`, `md`, `sm`). Invalid or corrupt saved state SHALL fall back to the default template without surfacing an error to the user.
 

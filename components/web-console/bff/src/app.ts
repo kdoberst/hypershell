@@ -64,6 +64,11 @@ const forwardedResponseHeaders = [
   "retry-after",
 ] as const;
 
+function dashboardRange(request: FastifyRequest): 7 | 30 {
+  const query = request.query as { range?: unknown };
+  return query.range === "30" ? 30 : 7;
+}
+
 declare module "fastify" {
   interface FastifyRequest {
     correlationId: string;
@@ -582,6 +587,7 @@ export async function buildApp(
           config.prometheusUrl,
           config.prometheusQueryTimeoutMs,
           config.prometheusNamespace,
+          dashboardRange(request),
         );
       } catch (error) {
         request.log.warn({ err: error }, "gateway metrics query failed");
@@ -684,6 +690,7 @@ export async function buildApp(
           config.prometheusUrl,
           config.prometheusQueryTimeoutMs,
           config.prometheusNamespace,
+          dashboardRange(request),
         );
       } catch (error) {
         request.log.warn(
@@ -705,6 +712,7 @@ export async function buildApp(
           config.prometheusUrl,
           config.prometheusQueryTimeoutMs,
           config.prometheusNamespace,
+          dashboardRange(request),
         );
       } catch (error) {
         request.log.warn(
@@ -726,6 +734,7 @@ export async function buildApp(
           config.prometheusUrl,
           config.prometheusQueryTimeoutMs,
           config.prometheusNamespace,
+          dashboardRange(request),
         );
       } catch (error) {
         request.log.warn(

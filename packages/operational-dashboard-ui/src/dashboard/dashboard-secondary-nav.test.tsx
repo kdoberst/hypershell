@@ -49,10 +49,10 @@ function renderNav(active: DashboardSecondaryNavActive) {
 }
 
 describe("DashboardSecondaryNav", () => {
-  it("marks Operational as active and targets both dashboard routes", () => {
+  it("marks Overview as active and targets dashboard routes", () => {
     renderNav("operational");
 
-    const operational = screen.getByRole("link", { name: "Operational" });
+    const operational = screen.getByRole("link", { name: "Overview" });
     const reliability = screen.getByRole("link", { name: "Reliability" });
 
     expect(operational.getAttribute("href")).toBe("/dashboard");
@@ -71,7 +71,7 @@ describe("DashboardSecondaryNav", () => {
     ).toBe("page");
     expect(
       screen
-        .getByRole("link", { name: "Operational" })
+        .getByRole("link", { name: "Overview" })
         .getAttribute("aria-current"),
     ).toBeNull();
   });

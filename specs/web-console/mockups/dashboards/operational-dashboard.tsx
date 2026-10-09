@@ -1,8 +1,5 @@
 import { Content, PageSection, Title } from "@patternfly/react-core";
-import {
-  ExclamationCircleIcon,
-  TrendUpIcon,
-} from "@patternfly/react-icons";
+import { ExclamationCircleIcon, TrendUpIcon } from "@patternfly/react-icons";
 import {
   DashboardFilters,
   DashboardNavigation,
@@ -13,7 +10,7 @@ import {
   DashboardSparkline,
   DashboardWidget,
 } from "../common/dashboard-widget";
-import { MockupShell } from "../shell/mockup-template";
+import "./operational-dashboard.css";
 
 const Row = ({
   label,
@@ -30,9 +27,7 @@ const Row = ({
     style={{ display: "flex", fontSize: 12, justifyContent: "space-between" }}
   >
     <span>{label}</span>
-    <strong
-      style={{ display: "flex", justifyContent: "flex-end", width: 110 }}
-    >
+    <strong style={{ display: "flex", justifyContent: "flex-end", width: 110 }}>
       <span style={{ width: 20 }}>
         {trend ? <TrendUpIcon color="#3e8635" /> : null}
         {danger ? <ExclamationCircleIcon color="#c9190b" /> : null}
@@ -47,7 +42,11 @@ const Row = ({
 export function OperationalDashboardPageSurface() {
   return (
     <>
-      <PageSection data-page-region="header" hasBodyWrapper={false}>
+      <PageSection
+        data-page-region="header"
+        hasBodyWrapper={false}
+        variant="default"
+      >
         <Content>
           <Title headingLevel="h1" size="2xl">
             Operational overview
@@ -72,17 +71,10 @@ export function OperationalDashboardPageSurface() {
           the detailed answer.
         </DashboardPurpose>
         <DashboardFilters />
-        <div
-          style={{
-            display: "grid",
-            gap: 8,
-            gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-            gridTemplateRows: "220px 260px 220px",
-          }}
-        >
+        <div className="operational-dashboard-grid" style={{}}>
           <DashboardWidget
             title="My resource summary"
-            style={{ gridColumn: "1 / span 2" }}
+            style={{ gridColumn: "1 / span 2", order: 1 }}
           >
             <div style={{ display: "grid", gap: 16 }}>
               <Row label="Gateways" value="12" trend />
@@ -94,7 +86,7 @@ export function OperationalDashboardPageSurface() {
               </Content>
             </div>
           </DashboardWidget>
-          <DashboardWidget title="Gateway status">
+          <DashboardWidget title="Gateway status" style={{ order: 2 }}>
             <DashboardDonut
               label="Gateways"
               value="12"
@@ -106,7 +98,7 @@ export function OperationalDashboardPageSurface() {
               ]}
             />
           </DashboardWidget>
-          <DashboardWidget title="Sandbox status">
+          <DashboardWidget title="Sandbox status" style={{ order: 3 }}>
             <DashboardDonut
               label="Sandboxes"
               value="28"
@@ -120,7 +112,7 @@ export function OperationalDashboardPageSurface() {
           </DashboardWidget>
           <DashboardWidget
             title="Gateway releases"
-            style={{ gridColumn: "4", gridRow: "2" }}
+            style={{ gridColumn: "4", gridRow: "2", order: 6 }}
           >
             <div style={{ display: "grid", gap: 14 }}>
               <Row label="OpenShell 2.1" value="18" />
@@ -134,7 +126,7 @@ export function OperationalDashboardPageSurface() {
           </DashboardWidget>
           <DashboardWidget
             title="Active sandboxes"
-            style={{ gridColumn: "1 / span 2", gridRow: "2" }}
+            style={{ gridColumn: "1 / span 2", gridRow: "2", order: 4 }}
           >
             <DashboardSparkline
               caption="Last 7 days"
@@ -144,7 +136,7 @@ export function OperationalDashboardPageSurface() {
           </DashboardWidget>
           <DashboardWidget
             title="Provisioning snapshot"
-            style={{ gridColumn: "3", gridRow: "2" }}
+            style={{ gridColumn: "3", gridRow: "2", order: 5 }}
           >
             <Row label="Success rate (24h)" value="96.2%" />
             <Row label="Median time to ready" value="4m 48s" />
@@ -158,7 +150,7 @@ export function OperationalDashboardPageSurface() {
           </DashboardWidget>
           <DashboardWidget
             title="Attention required"
-            style={{ gridColumn: "1 / span 2", gridRow: "3" }}
+            style={{ gridColumn: "1 / span 2", gridRow: "3", order: 7 }}
           >
             <div style={{ display: "grid", gap: 12 }}>
               <Row label="Failed gateways" value="1" />
@@ -177,10 +169,4 @@ export function OperationalDashboardPageSurface() {
   );
 }
 
-export function OperationalDashboardMockup() {
-  return (
-    <MockupShell>
-      <OperationalDashboardPageSurface />
-    </MockupShell>
-  );
-}
+export { OperationalDashboardMockup } from "./operational-dashboard-mockup";

@@ -3,10 +3,20 @@ import { defineMessages, type MessageDescriptor } from "react-intl";
 import type { ReliabilityMetricId } from "./application/dashboard-types";
 
 export const messages = defineMessages({
+  activeSandboxesWidget: {
+    id: "app.dashboard.widget.activeSandboxes",
+    defaultMessage: "Active sandboxes",
+    description: "Title for the active sandboxes dashboard widget.",
+  },
   addWidgets: {
     id: "app.dashboard.addWidgets",
     defaultMessage: "Add widgets",
     description: "Label for the button that opens the widget drawer.",
+  },
+  adminBadge: {
+    id: "app.dashboard.badge.admin",
+    defaultMessage: "Admin",
+    description: "Badge indicating an administrator resource scope.",
   },
   apiErrorRateWidget: {
     id: "app.dashboard.widget.apiErrorRate",
@@ -28,6 +38,11 @@ export const messages = defineMessages({
     id: "app.dashboard.widget.apiRequestRate",
     defaultMessage: "API request rate",
     description: "Title for the API request rate reliability widget.",
+  },
+  attentionRequiredWidget: {
+    id: "app.dashboard.widget.attentionRequired",
+    defaultMessage: "Attention required",
+    description: "Title for the operational dashboard attention widget.",
   },
   cpus: {
     id: "app.dashboard.summary.cpus",
@@ -82,11 +97,51 @@ export const messages = defineMessages({
       "The current Users value is the total number of registered users in HyperShell. It isn't a count of users who are online right now.<br></br>The trend shows the number of distinct registered users who used the API on each UTC calendar day during the last 30 days. A user is counted once per day even if they made multiple API requests.",
     description: "Help text for the Users widget.",
   },
+  dashboardNavAdoption: {
+    id: "app.dashboard.nav.adoption",
+    defaultMessage: "Adoption",
+    description: "Dashboard navigation label for adoption.",
+  },
+  dashboardNavCost: {
+    id: "app.dashboard.nav.cost",
+    defaultMessage: "Cost",
+    description: "Dashboard navigation label for cost.",
+  },
+  dashboardNavInventory: {
+    id: "app.dashboard.nav.inventory",
+    defaultMessage: "Inventory",
+    description: "Dashboard navigation label for inventory.",
+  },
+  dashboardNavOverview: {
+    id: "app.dashboard.nav.overview",
+    defaultMessage: "Overview",
+    description: "Dashboard navigation label for the operational overview.",
+  },
+  dashboardNavProvisioning: {
+    id: "app.dashboard.nav.provisioning",
+    defaultMessage: "Provisioning",
+    description: "Dashboard navigation label for provisioning.",
+  },
+  dashboardNavUsage: {
+    id: "app.dashboard.nav.usage",
+    defaultMessage: "Usage",
+    description: "Dashboard navigation label for usage.",
+  },
   description: {
     id: "app.dashboard.description",
     defaultMessage:
-      "Live view of gateway fleet health, hub cluster capacity, and platform adoption. Metrics refresh every 15 minutes.",
+      "A compact landing page for the current state of the resources you are allowed to operate.",
     description: "Supporting text on the operational dashboard page.",
+  },
+  durationMinutesSeconds: {
+    id: "app.dashboard.duration.minutesSeconds",
+    defaultMessage: "{minutes}m {seconds}s",
+    description: "Compact minutes and seconds duration.",
+  },
+  gatewayReleasesHelp: {
+    id: "app.dashboard.gatewayReleases.help",
+    defaultMessage: "Gateway counts grouped by the resolved release version.",
+    description: "Supporting text for the gateway releases widget.",
   },
   gatewayReleasesSummaryAriaLabel: {
     id: "app.dashboard.gatewayReleases.summaryAriaLabel",
@@ -125,10 +180,20 @@ export const messages = defineMessages({
     defaultMessage: "Degraded",
     description: "Legend label for degraded gateways.",
   },
+  gatewayStatusDegradedGateways: {
+    id: "app.dashboard.gatewayStatus.degradedGateways",
+    defaultMessage: "Degraded gateways",
+    description: "Attention widget label for degraded gateways.",
+  },
   gatewayStatusFailed: {
     id: "app.dashboard.gatewayStatus.failed",
     defaultMessage: "Failed",
     description: "Legend label for failed gateways.",
+  },
+  gatewayStatusFailedGateways: {
+    id: "app.dashboard.gatewayStatus.failedGateways",
+    defaultMessage: "Failed gateways",
+    description: "Attention widget label for failed gateways.",
   },
   gatewayStatusHealthy: {
     id: "app.dashboard.gatewayStatus.healthy",
@@ -147,7 +212,7 @@ export const messages = defineMessages({
   },
   gatewayStatusWidget: {
     id: "app.dashboard.widget.gatewayStatus",
-    defaultMessage: "Gateways",
+    defaultMessage: "Gateway status",
     description: "Title for the gateways dashboard widget.",
   },
   inventoryStatusUnknown: {
@@ -176,6 +241,11 @@ export const messages = defineMessages({
     defaultMessage: "Last refreshed: {timestamp}",
     description:
       "Timestamp shown when operational dashboard metrics were last loaded successfully.",
+  },
+  lastSuccessfulRefreshShort: {
+    id: "app.dashboard.lastSuccessfulRefreshShort",
+    defaultMessage: "Last successful refresh",
+    description: "Compact refresh timestamp label inside a dashboard widget.",
   },
   loadErrorBody: {
     id: "app.dashboard.loadError.body",
@@ -289,6 +359,11 @@ export const messages = defineMessages({
     defaultMessage: "Ready",
     description: "Legend label for ready nodes.",
   },
+  noResourcesNeedAttention: {
+    id: "app.dashboard.attention.none",
+    defaultMessage: "No resources need attention",
+    description: "Empty state for the attention-required widget.",
+  },
   partialLoadWarningBody: {
     id: "app.dashboard.partialLoadWarning.body",
     defaultMessage:
@@ -357,6 +432,27 @@ export const messages = defineMessages({
     id: "app.dashboard.widget.provisionedGateways",
     defaultMessage: "Provisioned gateways",
     description: "Title for the provisioned gateways dashboard widget.",
+  },
+  provisioningInProgress: {
+    id: "app.dashboard.provisioning.inProgress",
+    defaultMessage: "In progress",
+    description: "Label for gateways currently provisioning.",
+  },
+  provisioningMedianTime: {
+    id: "app.dashboard.provisioning.medianTime",
+    defaultMessage: "Median time to ready",
+    description: "Label for median gateway provisioning duration.",
+  },
+  provisioningSnapshotHelp: {
+    id: "app.dashboard.provisioning.snapshotHelp",
+    defaultMessage:
+      "Open Provisioning for failure reasons and time-to-ready trends.",
+    description: "Guidance displayed in the provisioning snapshot widget.",
+  },
+  provisioningSnapshotWidget: {
+    id: "app.dashboard.widget.provisioningSnapshot",
+    defaultMessage: "Provisioning snapshot",
+    description: "Title for the operational provisioning snapshot widget.",
   },
   provisionReliabilityAriaDesc: {
     id: "app.dashboard.provisionReliability.ariaDesc",
@@ -669,9 +765,19 @@ export const messages = defineMessages({
   },
   resetToDefault: {
     id: "app.dashboard.resetToDefault",
-    defaultMessage: "Reset to default",
+    defaultMessage: "Reset to default layout",
     description:
       "Label for restoring the operational dashboard default layout.",
+  },
+  resourceSummaryHelp: {
+    id: "app.dashboard.resourceSummary.help",
+    defaultMessage: "Counts respect your fleet and environment access.",
+    description: "Scope guidance in the resource summary widget.",
+  },
+  resourceSummaryWidget: {
+    id: "app.dashboard.widget.resourceSummary",
+    defaultMessage: "My resource summary",
+    description: "Title for the authorized resource summary widget.",
   },
   sandboxActiveSandboxesPerDay: {
     id: "app.dashboard.sandboxStatus.activeSandboxesPerDay",
@@ -692,6 +798,11 @@ export const messages = defineMessages({
     id: "app.dashboard.sandboxStatus.idle",
     defaultMessage: "{count} Idle",
     description: "Attention label for idle sandboxes with a live Gateway.",
+  },
+  sandboxAttentionIdleOrOrphaned: {
+    id: "app.dashboard.sandboxAttention.idleOrOrphaned",
+    defaultMessage: "Idle or orphaned sandboxes",
+    description: "Combined attention label for idle and orphaned sandboxes.",
   },
   sandboxAttentionOrphaned: {
     id: "app.dashboard.sandboxStatus.orphaned",
@@ -767,6 +878,16 @@ export const messages = defineMessages({
     defaultMessage: "Summary",
     description: "Title for the operational dashboard summary widget.",
   },
+  summaryHealthyResources: {
+    id: "app.dashboard.summary.healthyResources",
+    defaultMessage: "Healthy resources",
+    description: "Summary row for healthy authorized gateways and sandboxes.",
+  },
+  summaryResourcesNeedingAttention: {
+    id: "app.dashboard.summary.resourcesNeedingAttention",
+    defaultMessage: "Resources needing attention",
+    description: "Summary row for authorized resources needing attention.",
+  },
   summarySystem: {
     id: "app.dashboard.summary.system",
     defaultMessage: "System",
@@ -807,9 +928,24 @@ export const messages = defineMessages({
     defaultMessage: "System summary",
     description: "Title for the operational dashboard system summary widget.",
   },
+  timeRange: {
+    id: "app.dashboard.timeRange.label",
+    defaultMessage: "Time range",
+    description: "Accessible label for the operational dashboard time range.",
+  },
+  timeRangeLast7Days: {
+    id: "app.dashboard.timeRange.last7Days",
+    defaultMessage: "Last 7 days",
+    description: "Seven-day operational dashboard range option.",
+  },
+  timeRangeLast30Days: {
+    id: "app.dashboard.timeRange.last30Days",
+    defaultMessage: "Last 30 days",
+    description: "Thirty-day operational dashboard range option.",
+  },
   title: {
     id: "app.dashboard.title",
-    defaultMessage: "Operational",
+    defaultMessage: "Operational overview",
     description: "Main heading on the operational dashboard page.",
   },
   trendLast2Hours: {

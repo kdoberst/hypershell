@@ -16,6 +16,7 @@ import {
   Flex,
   FlexItem,
   Icon,
+  Label,
   Stack,
   StackItem,
   Title,
@@ -32,6 +33,7 @@ import type { PropsWithChildren, ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import type { OperationalMetric } from "../application/dashboard-types";
+import { useDashboardUi } from "../dashboard-ui-provider";
 import {
   getMetricTrendChange,
   type MetricTrendChange,
@@ -45,11 +47,6 @@ import { getGatewayExceptionStatusCounts } from "../dashboard/gateway-exception-
 import { GatewayReleasesChart } from "../dashboard/gateway-releases-chart";
 import { GatewayStatusChart } from "../dashboard/gateway-status-chart";
 import { SandboxStatusChart } from "../dashboard/sandbox-status-chart";
-import {
-  hasSandboxAttentionData,
-  hasSandboxAttentionRequired,
-  SandboxAttentionSection,
-} from "../dashboard/sandbox-attention-section";
 import { ManagedClusterProvidersChart } from "../dashboard/managed-cluster-providers-chart";
 import { ManagedClusterRegionsChart } from "../dashboard/managed-cluster-regions-chart";
 import { NodeStatusChart } from "../dashboard/node-status-chart";
@@ -58,6 +55,10 @@ import { ProvisionReliabilityChart } from "../dashboard/provision-reliability-ch
 import { getProvisionReliabilitySummaryTermMessage } from "../dashboard/provision-reliability-data";
 import { ProvisionTimeChart } from "../dashboard/provision-time-chart";
 import { isPodCapacityMetric } from "../dashboard/pod-capacity-metric";
+import {
+  formatProvisionDurationValue,
+  parseProvisionDurationStats,
+} from "../dashboard/provision-time-data";
 import {
   getUtilizationPercentage,
   getUtilizationStatusLevel,
@@ -320,26 +321,10 @@ export function UsersCard({
 export function GatewayStatusCard({
   metric,
 }: Readonly<{ metric: OperationalMetric }>) {
-  const intl = useIntl();
-  const trendTitle = intl.formatMessage(messages.provisionedGateways);
-
   return (
     <WidgetContent bodyClassName="hypershell-dashboard-status-donut-card--compact">
       <Content className="hypershell-dashboard-status-donut-card">
-        <Stack hasGutter>
-          <StackItem>
-            <GatewayStatusChart metric={metric} />
-          </StackItem>
-          {metric.trend && metric.trend.points.length >= 2 ? (
-            <StackItem>
-              <TrendSparklineChart
-                caption={intl.formatMessage(messages.trendLast7Days)}
-                trend={metric.trend}
-                title={trendTitle}
-              />
-            </StackItem>
-          ) : null}
-        </Stack>
+        <GatewayStatusChart metric={metric} />
       </Content>
     </WidgetContent>
   );
@@ -348,94 +333,12 @@ export function GatewayStatusCard({
 export function SandboxStatusCard({
   metric,
 }: Readonly<{ metric: OperationalMetric }>) {
-  const intl = useIntl();
-  const sparklineTooltipMetric = intl.formatMessage(messages.widgetSandboxes);
-  const hourlySparklineTitle = intl.formatMessage(
-    messages.sandboxActiveSandboxesPerHour,
-  );
-  const dailySparklineTitle = intl.formatMessage(
-    messages.sandboxActiveSandboxesPerDay,
-  );
-  const hourlyTrend =
-    metric.hourlyTrend !== undefined && metric.hourlyTrend.points.length >= 2
-      ? metric.hourlyTrend
-      : undefined;
-  const dailyTrend =
-    metric.trend !== undefined && metric.trend.points.length >= 2
-      ? metric.trend
-      : undefined;
-  const hasSparklines = hourlyTrend !== undefined || dailyTrend !== undefined;
-  const showAttention =
-    hasSandboxAttentionRequired(metric) || !hasSandboxAttentionData(metric);
-
   return (
     <WidgetContent bodyClassName="hypershell-dashboard-status-donut-card--compact">
       <div className="hypershell-dashboard-status-donut-card">
-        <Stack hasGutter>
-          <StackItem>
-            <Content>
-              <SandboxStatusChart metric={metric} />
-            </Content>
-          </StackItem>
-          {showAttention ? (
-            <StackItem>
-              <SandboxAttentionSection metric={metric} />
-            </StackItem>
-          ) : null}
-          {hasSparklines ? (
-            <StackItem>
-              <Stack
-                hasGutter
-                className="hypershell-dashboard-sandbox-status-card__sparklines"
-              >
-                {hourlyTrend !== undefined ? (
-                  <StackItem>
-                    <Stack
-                      hasGutter
-                      className="hypershell-dashboard-sandbox-status-card__sparkline"
-                    >
-                      <StackItem>
-                        <Title headingLevel="h4" size="md">
-                          {hourlySparklineTitle}
-                        </Title>
-                      </StackItem>
-                      <StackItem>
-                        <TrendSparklineChart
-                          caption={intl.formatMessage(
-                            messages.trendLast24Hours,
-                          )}
-                          trend={hourlyTrend}
-                          title={sparklineTooltipMetric}
-                        />
-                      </StackItem>
-                    </Stack>
-                  </StackItem>
-                ) : null}
-                {dailyTrend !== undefined ? (
-                  <StackItem>
-                    <Stack
-                      hasGutter
-                      className="hypershell-dashboard-sandbox-status-card__sparkline"
-                    >
-                      <StackItem>
-                        <Title headingLevel="h4" size="md">
-                          {dailySparklineTitle}
-                        </Title>
-                      </StackItem>
-                      <StackItem>
-                        <TrendSparklineChart
-                          caption={intl.formatMessage(messages.trendLast7Days)}
-                          trend={dailyTrend}
-                          title={sparklineTooltipMetric}
-                        />
-                      </StackItem>
-                    </Stack>
-                  </StackItem>
-                ) : null}
-              </Stack>
-            </StackItem>
-          ) : null}
-        </Stack>
+        <Content>
+          <SandboxStatusChart metric={metric} />
+        </Content>
       </div>
     </WidgetContent>
   );
@@ -521,10 +424,120 @@ export function GatewayReleasesCard({
   metric,
 }: Readonly<{ metric: OperationalMetric }>) {
   return (
-    <WidgetContent>
+    <WidgetContent
+      helpText={<FormattedMessage {...messages.gatewayReleasesHelp} />}
+    >
       <Content className="hypershell-dashboard-provision-time-card">
         <GatewayReleasesChart metric={metric} />
       </Content>
+    </WidgetContent>
+  );
+}
+
+export function ActiveSandboxesCard({
+  lastSuccessfulRefresh,
+  metric,
+}: Readonly<{
+  lastSuccessfulRefresh: Date;
+  metric: OperationalMetric;
+}>) {
+  const intl = useIntl();
+
+  return (
+    <WidgetContent>
+      <Stack hasGutter>
+        {metric.trend && metric.trend.points.length >= 2 ? (
+          <StackItem>
+            <TrendSparklineChart
+              trend={metric.trend}
+              title={intl.formatMessage(messages.activeSandboxesWidget)}
+            />
+          </StackItem>
+        ) : (
+          <SummaryUnavailableValue />
+        )}
+        <StackItem>
+          <div className="hypershell-dashboard-compact-row">
+            <FormattedMessage {...messages.lastSuccessfulRefreshShort} />
+            <strong>
+              {intl.formatTime(lastSuccessfulRefresh, {
+                hour: "2-digit",
+                minute: "2-digit",
+                timeZoneName: "short",
+              })}
+            </strong>
+          </div>
+        </StackItem>
+      </Stack>
+    </WidgetContent>
+  );
+}
+
+export function ProvisioningSnapshotCard({
+  metrics,
+}: Readonly<{ metrics: readonly OperationalMetric[] }>) {
+  const intl = useIntl();
+  const gateways = metrics.find(
+    (metric) => metric.id === "provisioned-gateways",
+  );
+  const duration = metrics.find((metric) => metric.id === "provision-time");
+  const reliability = metrics.find(
+    (metric) => metric.id === "provision-reliability",
+  );
+  const durationStats = duration ? parseProvisionDurationStats(duration) : null;
+  const successRate = reliability?.provisionOutcomes?.successRatePercent;
+  const medianDuration = durationStats
+    ? durationStats.p50Seconds >= 60
+      ? intl.formatMessage(messages.durationMinutesSeconds, {
+          minutes: Math.floor(durationStats.p50Seconds / 60),
+          seconds: Math.round(durationStats.p50Seconds % 60),
+        })
+      : formatProvisionDurationValue(
+          intl,
+          durationStats.p50Seconds,
+          duration?.unit,
+        )
+    : undefined;
+
+  return (
+    <WidgetContent
+      helpText={<FormattedMessage {...messages.provisioningSnapshotHelp} />}
+    >
+      <DescriptionList
+        isHorizontal
+        className="hypershell-dashboard-compact-list"
+      >
+        <DescriptionListGroup>
+          <DescriptionListTerm>
+            <FormattedMessage {...messages.provisionSuccessRate24h} />
+          </DescriptionListTerm>
+          <DescriptionListDescription>
+            {successRate ? (
+              intl.formatMessage(messages.provisionReliabilityRate, {
+                rate: successRate,
+              })
+            ) : (
+              <SummaryUnavailableValue />
+            )}
+          </DescriptionListDescription>
+        </DescriptionListGroup>
+        <DescriptionListGroup>
+          <DescriptionListTerm>
+            <FormattedMessage {...messages.provisioningMedianTime} />
+          </DescriptionListTerm>
+          <DescriptionListDescription>
+            {medianDuration ?? <SummaryUnavailableValue />}
+          </DescriptionListDescription>
+        </DescriptionListGroup>
+        <DescriptionListGroup>
+          <DescriptionListTerm>
+            <FormattedMessage {...messages.provisioningInProgress} />
+          </DescriptionListTerm>
+          <DescriptionListDescription>
+            {gateways?.status?.provisioning ?? 0}
+          </DescriptionListDescription>
+        </DescriptionListGroup>
+      </DescriptionList>
     </WidgetContent>
   );
 }
@@ -1169,26 +1182,79 @@ function SummaryPodsValue({
 }
 
 const USAGE_SUMMARY_METRIC_IDS = [
-  "registered-users",
   "provisioned-gateways",
   "provisioned-sandboxes",
 ] as const;
 
 const USAGE_SUMMARY_LABELS = {
-  "registered-users": messages.registeredUsersSummary,
   "provisioned-gateways": messages.gateways,
   "provisioned-sandboxes": messages.widgetSandboxes,
 } as const;
+
+function getResourceSummaryCounts(metrics: readonly OperationalMetric[]) {
+  const gateways = metrics.find(
+    (metric) => metric.id === "provisioned-gateways",
+  );
+  const sandboxes = metrics.find(
+    (metric) => metric.id === "provisioned-sandboxes",
+  );
+  const gatewayTotal = Number(gateways?.value ?? 0);
+  const sandboxTotal = Number(sandboxes?.value ?? 0);
+  const gatewayAttention =
+    (gateways?.status?.degraded ?? 0) + (gateways?.status?.failed ?? 0);
+  const sandboxAttention =
+    (sandboxes?.expiringSandboxes ?? 0) +
+    (sandboxes?.idleSandboxes ?? 0) +
+    (sandboxes?.orphanedSandboxes ?? 0);
+  return {
+    attention: gatewayAttention + sandboxAttention,
+    healthy: gatewayTotal - gatewayAttention + sandboxTotal - sandboxAttention,
+  };
+}
+
+function ResourceSummaryMetricValue({
+  metric,
+}: Readonly<{ metric: OperationalMetric | undefined }>) {
+  const intl = useIntl();
+  const trendChange = metric ? getMetricTrendChange(metric) : undefined;
+
+  return (
+    <span className="hypershell-dashboard-resource-summary__value">
+      <span className="hypershell-dashboard-resource-summary__indicator">
+        {metric && trendChange ? (
+          <SummaryTrendIndicator metric={metric} trendChange={trendChange} />
+        ) : null}
+      </span>
+      <span>
+        {metric ? (
+          formatOperationalMetricDisplayValue(metric.value, intl)
+        ) : (
+          <SummaryUnavailableValue />
+        )}
+      </span>
+    </span>
+  );
+}
 
 export function UsageSummaryCard({
   metrics,
 }: Readonly<{ metrics: readonly OperationalMetric[] }>) {
   const intl = useIntl();
+  const { isAdmin } = useDashboardUi();
+  const resourceSummary = getResourceSummaryCounts(metrics);
 
   return (
-    <WidgetContent>
+    <WidgetContent
+      helpText={<FormattedMessage {...messages.resourceSummaryHelp} />}
+    >
+      {isAdmin ? (
+        <Label color="blue">
+          <FormattedMessage {...messages.adminBadge} />
+        </Label>
+      ) : null}
       <DescriptionList
         isHorizontal
+        className="hypershell-dashboard-resource-summary"
         aria-label={intl.formatMessage(messages.summaryUsageAriaLabel)}
       >
         {USAGE_SUMMARY_METRIC_IDS.map((metricId) => (
@@ -1197,19 +1263,89 @@ export function UsageSummaryCard({
               <FormattedMessage {...USAGE_SUMMARY_LABELS[metricId]} />
             </DescriptionListTerm>
             <DescriptionListDescription>
-              {metricId === "provisioned-gateways" ? (
-                <SummaryGatewayValue
-                  metric={metrics.find((metric) => metric.id === metricId)}
-                />
-              ) : (
-                <SummaryMetricValue
-                  metric={metrics.find((metric) => metric.id === metricId)}
-                />
-              )}
+              <ResourceSummaryMetricValue
+                metric={metrics.find((metric) => metric.id === metricId)}
+              />
             </DescriptionListDescription>
           </DescriptionListGroup>
         ))}
+        <DescriptionListGroup>
+          <DescriptionListTerm>
+            <FormattedMessage {...messages.summaryHealthyResources} />
+          </DescriptionListTerm>
+          <DescriptionListDescription>
+            <span className="hypershell-dashboard-resource-summary__value">
+              <span className="hypershell-dashboard-resource-summary__indicator" />
+              <span>{resourceSummary.healthy}</span>
+            </span>
+          </DescriptionListDescription>
+        </DescriptionListGroup>
+        <DescriptionListGroup>
+          <DescriptionListTerm>
+            <FormattedMessage {...messages.summaryResourcesNeedingAttention} />
+          </DescriptionListTerm>
+          <DescriptionListDescription>
+            <span className="hypershell-dashboard-resource-summary__value">
+              <span className="hypershell-dashboard-resource-summary__indicator">
+                {resourceSummary.attention > 0 ? (
+                  <Icon status="danger" isInline>
+                    <ExclamationCircleIcon aria-hidden />
+                  </Icon>
+                ) : null}
+              </span>
+              <span>{resourceSummary.attention}</span>
+            </span>
+          </DescriptionListDescription>
+        </DescriptionListGroup>
       </DescriptionList>
+    </WidgetContent>
+  );
+}
+
+export function AttentionRequiredCard({
+  metrics,
+}: Readonly<{ metrics: readonly OperationalMetric[] }>) {
+  const intl = useIntl();
+  const gateway = metrics.find(
+    (metric) => metric.id === "provisioned-gateways",
+  );
+  const sandboxes = metrics.find(
+    (metric) => metric.id === "provisioned-sandboxes",
+  );
+  const counts = [
+    [messages.gatewayStatusFailedGateways, gateway?.status?.failed ?? 0],
+    [messages.gatewayStatusDegradedGateways, gateway?.status?.degraded ?? 0],
+    [messages.sandboxAttentionExpiringSoon, sandboxes?.expiringSandboxes ?? 0],
+    [
+      messages.sandboxAttentionIdleOrOrphaned,
+      (sandboxes?.idleSandboxes ?? 0) + (sandboxes?.orphanedSandboxes ?? 0),
+    ],
+  ] as const;
+  const hasAttention = counts.some(([, count]) => count > 0);
+
+  return (
+    <WidgetContent>
+      {hasAttention ? (
+        <DescriptionList
+          isHorizontal
+          aria-label={intl.formatMessage(messages.attentionRequiredWidget)}
+        >
+          {counts.map(([label, count]) =>
+            count > 0 ? (
+              <DescriptionListGroup key={label.id}>
+                <DescriptionListTerm>
+                  <FormattedMessage {...label} />
+                </DescriptionListTerm>
+                <DescriptionListDescription>{count}</DescriptionListDescription>
+              </DescriptionListGroup>
+            ) : null,
+          )}
+        </DescriptionList>
+      ) : (
+        <Content>
+          <FormattedMessage {...messages.noResourcesNeedAttention} />
+        </Content>
+      )}
     </WidgetContent>
   );
 }

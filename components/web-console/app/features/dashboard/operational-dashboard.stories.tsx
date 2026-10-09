@@ -122,15 +122,18 @@ function createRefreshFailedDashboard(): DashboardOperations {
 function DashboardPreview({
   metrics,
   dashboard,
+  isAdmin = false,
 }: Readonly<{
   metrics?: typeof mockOperationalDashboardMetrics;
   dashboard?: DashboardOperations;
+  isAdmin?: boolean;
 }>) {
   return (
     <DashboardUiProvider
       dashboard={
         dashboard ?? (metrics === undefined ? mockDashboard : stubDashboard)
       }
+      isAdmin={isAdmin}
       navigation={stubNavigation}
     >
       <OperationalDashboardPage metrics={metrics} />
@@ -165,7 +168,7 @@ const pseudoMessages = Object.fromEntries(
 );
 
 const meta = {
-  title: "HyperShell/Operational dashboard",
+  title: "Production/Dashboards/Operational",
   component: OperationalDashboardPage,
   parameters: {
     layout: "fullscreen",
@@ -175,6 +178,14 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+
+export const AdministratorScope: Story = {
+  render: () => (
+    <DashboardPreview isAdmin metrics={mockOperationalDashboardMetrics} />
+  ),
+};
 
 export const MockedMetrics: Story = {};
 
