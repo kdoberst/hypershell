@@ -12,14 +12,14 @@ import {
 import { SyncAltIcon } from "@patternfly/react-icons";
 
 const dashboards = [
-  "Overview",
-  "Adoption",
-  "Provisioning",
-  "Inventory",
-  "Reliability",
-  "Usage",
-  "Cost",
-];
+  ["Overview", false],
+  ["Adoption", true],
+  ["Provisioning", true],
+  ["Inventory", true],
+  ["Reliability", true],
+  ["Usage", false],
+  ["Cost", true],
+] as const;
 
 export function DashboardPurpose({ children }: { children: React.ReactNode }) {
   return (
@@ -37,7 +37,17 @@ export function DashboardPurpose({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function DashboardNavigation({ current }: { current: string }) {
+export function DashboardNavigation({
+  current,
+  isAdmin = true,
+  showLayoutActions = true,
+  updatedLabel,
+}: {
+  current: string;
+  isAdmin?: boolean;
+  showLayoutActions?: boolean;
+  updatedLabel?: string;
+}) {
   const routes: Record<string, string> = {
     Adoption: "/dashboard/adoption",
     Cost: "/dashboard/cost",
@@ -57,7 +67,9 @@ export function DashboardNavigation({ current }: { current: string }) {
     >
       <Nav aria-label="Dashboard" variant="horizontal">
         <NavList>
-          {dashboards.map((dashboard) => (
+          {dashboards
+            .filter(([, adminOnly]) => !adminOnly || isAdmin)
+            .map(([dashboard]) => (
             <NavItem
               key={dashboard}
               component="a"
@@ -66,7 +78,7 @@ export function DashboardNavigation({ current }: { current: string }) {
             >
               {dashboard}
             </NavItem>
-          ))}
+            ))}
         </NavList>
       </Nav>
       <Flex
@@ -81,16 +93,9 @@ export function DashboardNavigation({ current }: { current: string }) {
             variant="plain"
           />
         </FlexItem>
-        <FlexItem>
-          <Button variant="link" onClick={() => undefined}>
-            Reset to default layout
-          </Button>
-        </FlexItem>
-        <FlexItem>
-          <Button variant="secondary" onClick={() => undefined}>
-            Add widgets
-          </Button>
-        </FlexItem>
+        {updatedLabel ? <FlexItem><Label color="blue">{updatedLabel}</Label></FlexItem> : null}
+        {showLayoutActions ? <FlexItem><Button variant="link" onClick={() => undefined}>Reset to default layout</Button></FlexItem> : null}
+        {showLayoutActions ? <FlexItem><Button variant="secondary" onClick={() => undefined}>Add widgets</Button></FlexItem> : null}
       </Flex>
     </Flex>
   );
@@ -134,9 +139,6 @@ export function DashboardFilters({
           </FormSelect>
         </FlexItem>
       ))}
-      <FlexItem>
-        <Label color="blue">Updated 2 min ago</Label>
-      </FlexItem>
     </Flex>
   );
 }

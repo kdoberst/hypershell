@@ -18,24 +18,30 @@ export interface DashboardSecondaryNavProps {
 }
 
 const items = [
-  ["operational", "/dashboard", messages.dashboardNavOverview],
-  ["adoption", "/dashboard/adoption", messages.dashboardNavAdoption],
+  ["operational", "/dashboard", messages.dashboardNavOverview, false],
+  ["adoption", "/dashboard/adoption", messages.dashboardNavAdoption, true],
   [
     "provisioning",
     "/dashboard/provisioning",
     messages.dashboardNavProvisioning,
+    true,
   ],
-  ["inventory", "/dashboard/inventory", messages.dashboardNavInventory],
-  ["reliability", "/dashboard/reliability", messages.reliabilityNavReliability],
-  ["usage", "/dashboard/usage", messages.dashboardNavUsage],
-  ["cost", "/dashboard/cost", messages.dashboardNavCost],
+  ["inventory", "/dashboard/inventory", messages.dashboardNavInventory, true],
+  [
+    "reliability",
+    "/dashboard/reliability",
+    messages.reliabilityNavReliability,
+    true,
+  ],
+  ["usage", "/dashboard/usage", messages.dashboardNavUsage, false],
+  ["cost", "/dashboard/cost", messages.dashboardNavCost, true],
 ] as const;
 
 export function DashboardSecondaryNav({
   active,
 }: Readonly<DashboardSecondaryNavProps>) {
   const intl = useIntl();
-  const { navigation } = useDashboardUi();
+  const { isAdmin, navigation } = useDashboardUi();
 
   return (
     <Nav
@@ -43,21 +49,23 @@ export function DashboardSecondaryNav({
       variant="horizontal-subnav"
     >
       <NavList>
-        {items.map(([id, href, label]) => (
-          <NavItem
-            isActive={active === id}
-            itemId={id}
-            key={id}
-            onClick={(event) => {
-              event.preventDefault();
-              void navigation.navigate(href);
-            }}
-            preventDefault
-            to={href}
-          >
-            {intl.formatMessage(label)}
-          </NavItem>
-        ))}
+        {items
+          .filter(([, , , adminOnly]) => !adminOnly || isAdmin)
+          .map(([id, href, label]) => (
+            <NavItem
+              isActive={active === id}
+              itemId={id}
+              key={id}
+              onClick={(event) => {
+                event.preventDefault();
+                void navigation.navigate(href);
+              }}
+              preventDefault
+              to={href}
+            >
+              {intl.formatMessage(label)}
+            </NavItem>
+          ))}
       </NavList>
     </Nav>
   );

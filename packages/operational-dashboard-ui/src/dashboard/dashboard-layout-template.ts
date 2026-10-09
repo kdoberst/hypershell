@@ -4,14 +4,15 @@ import type { IntlShape, MessageDescriptor } from "react-intl";
 import { messages } from "../messages";
 
 export const DASHBOARD_COLUMN_COUNT = 4;
-export const RESOURCE_SUMMARY_WIDGET_HEIGHT = 3.5;
+export const RESOURCE_SUMMARY_WIDGET_HEIGHT = 5;
 export const STATUS_WIDGET_HEIGHT = 3.5;
+export const GATEWAY_STATUS_WIDGET_HEIGHT = 5;
 export const ACTIVE_SANDBOXES_WIDGET_HEIGHT = 4;
 export const PROVISIONING_SNAPSHOT_WIDGET_HEIGHT = 4;
 export const GATEWAY_RELEASES_WIDGET_HEIGHT = 4;
 export const ADOPTION_GATEWAY_RELEASES_WIDGET_HEIGHT =
   GATEWAY_RELEASES_WIDGET_HEIGHT;
-export const ATTENTION_REQUIRED_WIDGET_HEIGHT = 3;
+export const ATTENTION_REQUIRED_WIDGET_HEIGHT = RESOURCE_SUMMARY_WIDGET_HEIGHT;
 
 // Compatibility exports used by the sibling reliability dashboard and tests.
 export const TITLE_WIDGET_HEIGHT = 1;
@@ -42,14 +43,14 @@ const desktopLayout = [
   {
     h: RESOURCE_SUMMARY_WIDGET_HEIGHT,
     i: "resource-summary#1",
-    title: "My resource summary",
+    title: "Resource summary",
     w: 2,
     widgetType: "resource-summary",
     x: 0,
     y: 0,
   },
   {
-    h: STATUS_WIDGET_HEIGHT,
+    h: GATEWAY_STATUS_WIDGET_HEIGHT,
     i: "gateway-status#1",
     title: "Gateway status",
     w: 1,
@@ -58,7 +59,7 @@ const desktopLayout = [
     y: 0,
   },
   {
-    h: STATUS_WIDGET_HEIGHT,
+    h: GATEWAY_STATUS_WIDGET_HEIGHT,
     i: "sandbox-status#1",
     title: "Sandbox status",
     w: 1,

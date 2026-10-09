@@ -17,7 +17,7 @@ const messageCatalog = Object.fromEntries(
   ]),
 );
 
-function renderNav(active: DashboardSecondaryNavActive) {
+function renderNav(active: DashboardSecondaryNavActive, isAdmin = true) {
   const navigate = vi.fn();
   const dashboard = createDashboardOperations({
     controlPlane: {
@@ -38,6 +38,7 @@ function renderNav(active: DashboardSecondaryNavActive) {
     <IntlProvider locale="en" messages={messageCatalog}>
       <DashboardUiProvider
         dashboard={dashboard}
+        isAdmin={isAdmin}
         navigation={{ collectionHref: "/", navigate }}
       >
         <DashboardSecondaryNav active={active} />
@@ -82,5 +83,14 @@ describe("DashboardSecondaryNav", () => {
     fireEvent.click(screen.getByRole("link", { name: "Reliability" }));
 
     expect(navigate).toHaveBeenCalledWith("/dashboard/reliability");
+  });
+
+  it("limits non-admin users to Overview and Usage", () => {
+    renderNav("operational", false);
+
+    expect(screen.getByRole("link", { name: "Overview" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Usage" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Reliability" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Cost" })).toBeNull();
   });
 });
