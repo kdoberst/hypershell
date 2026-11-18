@@ -1268,6 +1268,42 @@ export function GatewayPage({
                               {visibleGateway.namespace}
                             </DescriptionListDescription>
                           </DescriptionListGroup>
+                          <DescriptionListGroup>
+                            <DescriptionListTerm>
+                              <FormattedMessage {...messages.oidcIssuer} />
+                            </DescriptionListTerm>
+                            <DescriptionListDescription>
+                              {connection.oidcIssuer?.trim() ? (
+                                connection.oidcIssuer
+                              ) : (
+                                <FormattedMessage {...messages.notAvailable} />
+                              )}
+                            </DescriptionListDescription>
+                          </DescriptionListGroup>
+                          <DescriptionListGroup>
+                            <DescriptionListTerm>
+                              <FormattedMessage {...messages.oidcClientId} />
+                            </DescriptionListTerm>
+                            <DescriptionListDescription>
+                              {connection.oidcClientId?.trim() ? (
+                                connection.oidcClientId
+                              ) : (
+                                <FormattedMessage {...messages.notAvailable} />
+                              )}
+                            </DescriptionListDescription>
+                          </DescriptionListGroup>
+                          <DescriptionListGroup>
+                            <DescriptionListTerm>
+                              <FormattedMessage {...messages.oidcAudience} />
+                            </DescriptionListTerm>
+                            <DescriptionListDescription>
+                              {connection.oidcAudience?.trim() ? (
+                                connection.oidcAudience
+                              ) : (
+                                <FormattedMessage {...messages.notAvailable} />
+                              )}
+                            </DescriptionListDescription>
+                          </DescriptionListGroup>
                         </DescriptionList>
                       </CardBody>
                     </Card>

@@ -2038,6 +2038,21 @@ export const messages = defineMessages({
     defaultMessage: "Gateway ID",
     description: "Label for the gateway identifier field.",
   },
+  oidcIssuer: {
+    id: "app.gateway.details.oidcIssuer",
+    defaultMessage: "OIDC issuer",
+    description: "Label for the gateway OIDC issuer field.",
+  },
+  oidcClientId: {
+    id: "app.gateway.details.oidcClientId",
+    defaultMessage: "OIDC client ID",
+    description: "Label for the gateway OIDC client ID field.",
+  },
+  oidcAudience: {
+    id: "app.gateway.details.oidcAudience",
+    defaultMessage: "OIDC audience",
+    description: "Label for the gateway OIDC audience field.",
+  },
   connectionTabDescription: {
     id: "app.gateway.connection.description",
     defaultMessage:
