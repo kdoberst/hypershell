@@ -952,6 +952,30 @@ describe("gateway shell pages", () => {
     );
   });
 
+  it("shows OIDC connection details on gateway details", async () => {
+    const user = userEvent.setup();
+    renderPage(() => (
+      <GatewayPage
+        gateway={{
+          ...gatewayResponse("gateway-1", "Team gateway"),
+          oidcAudience: "openshell-cli",
+          oidcClientId: "openshell-cli",
+          oidcIssuer: "https://issuer.example.test/realms/openshell",
+        }}
+        gatewayId="gateway-1"
+      />
+    ));
+
+    await user.click(screen.getByRole("tab", { name: "Details" }));
+
+    expect(screen.getByText("OIDC issuer")).toBeTruthy();
+    expect(screen.getByText("OIDC client ID")).toBeTruthy();
+    expect(screen.getByText("OIDC audience")).toBeTruthy();
+    expect(screen.getAllByText("openshell-cli").length).toBeGreaterThanOrEqual(
+      2,
+    );
+  });
+
   it("retries managed-cluster name resolution on gateway details", async () => {
     const user = userEvent.setup();
     getGatewayPlacementMock

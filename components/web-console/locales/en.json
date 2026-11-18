@@ -2047,6 +2047,18 @@
     "defaultMessage": "Identity",
     "description": "Heading for the gateway Identity card."
   },
+  "app.gateway.details.oidcAudience": {
+    "defaultMessage": "OIDC audience",
+    "description": "Label for the gateway OIDC audience field."
+  },
+  "app.gateway.details.oidcClientId": {
+    "defaultMessage": "OIDC client ID",
+    "description": "Label for the gateway OIDC client ID field."
+  },
+  "app.gateway.details.oidcIssuer": {
+    "defaultMessage": "OIDC issuer",
+    "description": "Label for the gateway OIDC issuer field."
+  },
   "app.gateway.details.overview": {
     "defaultMessage": "Overview",
     "description": "Heading for the gateway Overview card."
