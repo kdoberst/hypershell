@@ -4,7 +4,7 @@
 **Status:** Draft
 **Applies to:** `packages/gateway-management-ui` (gateway list, detail pages, connection guidance, application shell), `components/web-console` (host routes, BFF, composition root)
 **Parent:** `web-console/architecture.spec.md` -- console stack and trust boundaries
-**Related:** `web-console/gateway-access-management.spec.md` -- user access tab; `web-console/homepage.spec.md` -- attention continuity from homepage; `platform/openshell-gateway.spec.md` -- gateway provisioning states; `platform/openshell-gateway-service-accounts.spec.md` -- service account lifecycle; `standards/ui/hexagonal-architecture.spec.md`, `standards/ui/patternfly.spec.md`, `standards/ui/domain-observability.spec.md`, `standards/ui/interaction.spec.md`, `standards/ui/content-localization.spec.md`, `standards/ui/accessibility.spec.md`
+**Related:** `web-console/gateway-access-management.spec.md` -- user access tab; `platform/gateway-access-management.spec.md` -- per-gateway action capabilities; `web-console/homepage.spec.md` -- attention continuity from homepage; `platform/openshell-gateway.spec.md` -- gateway provisioning states; `platform/openshell-gateway-service-accounts.spec.md` -- service account lifecycle; `standards/ui/hexagonal-architecture.spec.md`, `standards/ui/patternfly.spec.md`, `standards/ui/domain-observability.spec.md`, `standards/ui/interaction.spec.md`, `standards/ui/content-localization.spec.md`, `standards/ui/accessibility.spec.md`
 **Source mockups:** `specs/web-console/mockups/gateways/gateway-list.parity.stories.tsx`, `specs/web-console/mockups/gateways/gateway-detail.parity.stories.tsx`
 **Source design:** `specs/web-console/gateway-list-detail-visual-changes.md`, `specs/web-console/gateway-list-detail-behavior-data-changes.md`
 
@@ -1065,6 +1065,65 @@ mandatory web-console completion gate.
 - GIVEN the Policies tab with audit findings for this gateway
 - WHEN the user switches "My operations / All operations" and the outcome filter
 - THEN the findings list SHALL update to match the selected scope and outcome
+
+### Requirement: WEB-GLIS-27 -- Role-Aware Gateway Actions
+
+The gateway list row menu and gateway detail header menu SHALL include the
+**Rename** action only when that Gateway's `can_edit` capability is `true`, and
+the **Delete** action only when its `can_delete` capability is `true` (GTW-ACC-01
+in `platform/gateway-access-management.spec.md`). The console SHALL omit an
+action whose capability is `false`; it SHALL NOT render that action as disabled
+or expose a disabled action tooltip. The console SHALL use the per-Gateway
+capabilities returned by the API instead of deriving these permissions from a
+global role name. The API server SHALL remain authoritative for rename and
+delete authorization.
+
+The list row menu SHALL continue to show its other data-dependent actions when
+their required Gateway data is present. The console SHALL omit a menu toggle
+when no menu items are available. The gateway detail header SHALL omit its
+actions menu when neither Rename nor Delete is available; other header actions,
+such as **Open gateway console**, SHALL keep their existing availability rules.
+The detail menu SHALL show a separator between Rename and Delete only when
+both actions are available.
+This requirement applies to gateway-level Rename and Delete actions. Controls
+within the User access and Service accounts tabs SHALL keep their existing
+behavior, including state-based disabled controls defined by WEB-ACC-08.
+
+#### Scenario: WEB-GLIS-27.01 -- List hides actions the caller cannot perform
+
+- GIVEN a user can view a Gateway row whose `can_edit` and `can_delete` capabilities are both `false`
+- AND the Gateway has data for at least one other row menu action
+- WHEN the user opens the row menu
+- THEN Rename and Delete SHALL NOT appear in the menu
+- AND the data-supported menu actions SHALL remain available
+
+#### Scenario: WEB-GLIS-27.02 -- List shows only the caller's permitted mutation
+
+- GIVEN a user can view a Gateway row whose `can_edit` capability is `true` and `can_delete` capability is `false`
+- WHEN the user opens the row menu
+- THEN Rename SHALL appear
+- AND Delete SHALL NOT appear
+
+#### Scenario: WEB-GLIS-27.03 -- An empty list row menu is omitted
+
+- GIVEN a Gateway row whose `can_edit` and `can_delete` capabilities are both `false` and which has no data for other row menu actions
+- WHEN the gateway list renders
+- THEN the row action menu toggle SHALL NOT be rendered
+
+#### Scenario: WEB-GLIS-27.04 -- Detail header omits an unavailable actions menu
+
+- GIVEN a user opens a Gateway detail page whose `can_edit` and `can_delete` capabilities are both `false`
+- WHEN the detail header renders
+- THEN the Rename and Delete menu items and their actions menu toggle SHALL NOT be rendered
+- AND any available **Open gateway console** action SHALL remain available
+
+#### Scenario: WEB-GLIS-27.05 -- Detail header shows permitted actions
+
+- GIVEN a user opens a Gateway detail page whose `can_edit` and `can_delete` capabilities are both `true`
+- WHEN the user opens the actions menu
+- THEN Rename and Delete SHALL appear as available menu items
+- AND Rename SHALL use the existing rename flow
+- AND Delete SHALL use the existing confirmation flow
 
 ## Non-Goals
 
