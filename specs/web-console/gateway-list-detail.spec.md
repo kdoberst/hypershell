@@ -1139,6 +1139,13 @@ behavior, including state-based disabled controls defined by WEB-ACC-08.
 - THEN Delete SHALL appear and use the existing confirmation flow
 - AND Rename and the menu separator SHALL NOT appear
 
+#### Scenario: WEB-GLIS-27.08 -- List shows Delete only
+
+- GIVEN a user can view a Gateway row whose `can_edit` capability is `false` and `can_delete` capability is `true`
+- WHEN the user opens the row menu
+- THEN Delete SHALL appear and use the existing confirmation flow
+- AND Rename SHALL NOT appear
+
 ## Non-Goals
 
 - This specification does not add a Cluster type dropdown filter to the gateway list; that requires server-side filtering support.
