@@ -58,10 +58,10 @@ or PatternFly workflow.
      it requires no new pattern or design judgment.
    - **Tier 2: structural or divergence risk.** The implemented result is
      ambiguous, diverges from the target spec, creates page-specific divergence,
-     changes navigation, layout, responsive behavior, or accessibility
-     semantics, introduces a new or materially changed shared component or
-     pattern, or has unresolved conflicts among specs, patterns, or visual
-     inputs.
+     changes navigation, materially changes layout, responsive behavior, or
+     accessibility semantics, introduces a new or materially changed shared
+     component or pattern, or has unresolved conflicts among specs, patterns, or
+     visual inputs.
 5. Record the tier and a one-to-three sentence rationale. If classification is
    uncertain, choose the higher tier and say why.
 
@@ -73,11 +73,18 @@ or PatternFly workflow.
 | Tier 1 | Hide gateway Rename and Delete menu actions on the list and detail pages based on `can_edit` and `can_delete`, after the owning spec fully describes both pages, permission states, and removal from keyboard and screen-reader access. |
 | Tier 2 | Introduce an "all buttons are purple" visual convention or another new reusable pattern that future work will depend on. |
 | Tier 2 | Change navigation, create a page, materially alter responsive behavior, or leave conflicting requirements unresolved. |
-| Tier 2 | Implement a component according to PatternFly guidance when the requested visual or interaction conflicts with that guidance; the result differs from the provided mockup and needs human review of the intentional deviation. |
+| Tier 2 | Implement a component according to PatternFly or accessibility guidance when the requested visual or interaction conflicts with that guidance; the result differs from the provided mockup and needs human review of the intentional deviation. |
 
 The number of affected pages is not a tier by itself. Scale, consistency,
 shared surface area, and unresolved design or specification ambiguity determine
 the tier.
+
+Tier 1 is the normal tier for a clear UI change that is fully described by a
+reconciled target spec and uses established patterns. Do not promote it to
+Tier 2 merely because production UI, tests, Storybook coverage, or the target
+spec changed, because multiple pages receive the same bounded change, or
+because a mockup was not supplied when the behavior leaves no design judgment
+to make.
 
 ### Tier 0 copy-only fast path
 
@@ -124,6 +131,35 @@ clearly prescribes the behavior, all conflicting existing requirements are
 reconciled, no visual or interaction design judgment is required, and relevant
 states are fully specified. If any of those conditions is false, request human
 input or classify the change Tier 2.
+
+Accessibility is a non-negotiable baseline. If a work item, mockup, or target
+spec would omit required error identification, keyboard access, semantics,
+contrast, or another accessibility obligation, implement the minimum compliant
+behavior, update the target spec to record it, and document the intentional
+deviation from the conflicting input. Such a deviation requires Tier 2 and human
+review; the agent must not ship a known inaccessible result to preserve visual
+parity.
+
+Use the usability severity ladder:
+
+- **Blocking:** the user cannot complete the task, safely recover, understand
+  the result, or avoid accidental data loss or a destructive effect. Implement
+  the minimum correction immediately using the closest approved pattern, update
+  the target spec, record the heuristic ID and deviation from any conflicting
+  input, and classify the work Tier 2.
+- **Major:** a documented usability heuristic clearly fails and an approved
+  pattern supplies an unambiguous correction. Implement the minimum correction,
+  update the target spec, record the heuristic ID and deviation, and classify
+  the work Tier 2.
+- **Minor or preference-based:** wording, placement, hierarchy, density, or
+  workflow taste could reasonably vary. Do not redesign the requested UI.
+  Preserve the requested design and report the finding and options for human
+  review.
+
+The agent may choose a usability correction only when the failing heuristic,
+user task, required correction, and chosen approved pattern are concrete. If
+more than one plausible correction exists, request human input instead of
+inventing a redesign.
 
 Required evidence: owning spec path, decision made, and, when used, the source
 visual reference and repository mockup story.
@@ -247,8 +283,10 @@ Set `human_review_required: true` when any trigger applies:
 - The change introduces structural or pattern risk, including Tier 2 work.
 - No visual input was provided and the agent had to make a visual or interaction
   design decision that the target spec does not fully prescribe.
-- A spec, requirement, status model, interaction pattern, or shared component
-  contract changed.
+- The agent made a discretionary specification, requirement, status-model,
+  interaction, or shared-component contract decision that the work item and
+  reconciled target spec did not already prescribe. Updating the target spec to
+  reflect prescribed requested behavior does not trigger human review by itself.
 - Accessibility or usability risk could not be resolved automatically.
 - A new pattern was proposed or created.
 
