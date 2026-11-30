@@ -281,6 +281,11 @@ describe("gateway shell pages", () => {
     const nameInput = within(renameDialog).getByRole("textbox", {
       name: "Gateway name",
     });
+    expect(
+      within(renameDialog)
+        .getByText("Gateway name", { exact: true })
+        .classList.contains("pf-v6-u-screen-reader"),
+    ).toBe(true);
     await user.clear(nameInput);
     await user.type(nameInput, " Renamed team gateway ");
     await user.click(

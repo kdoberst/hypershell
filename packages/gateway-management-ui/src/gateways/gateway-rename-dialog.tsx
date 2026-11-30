@@ -100,8 +100,11 @@ export function GatewayRenameDialog({
             <Form id={formId} onSubmit={submit}>
               <FormGroup
                 fieldId={fieldId}
-                isRequired
-                label={intl.formatMessage(messages.gatewayName)}
+                label={
+                  <span className="pf-v6-u-screen-reader">
+                    {intl.formatMessage(messages.gatewayName)}
+                  </span>
+                }
               >
                 <TextInput
                   aria-describedby={

@@ -9,6 +9,7 @@ import {
 } from "@openshift-online/hypershell-gateway-management-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { IntlProvider } from "react-intl";
+import { expect, userEvent, within } from "storybook/test";
 
 const gateways: readonly GatewayConnection[] = [
   {
@@ -94,6 +95,31 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Loaded: Story = {};
+
+export const RenameDialog: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Actions for payments-gateway" }),
+    );
+
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      page.getByRole("menuitem", { name: "Rename gateway" }),
+    );
+
+    const dialog = page.getByRole("dialog", {
+      name: "Rename payments-gateway",
+    });
+    const nameInput = within(dialog).getByRole("textbox", {
+      name: "Gateway name",
+    });
+    await expect(nameInput).toBeVisible();
+    await expect(
+      within(dialog).getByText("Gateway name", { exact: true }),
+    ).not.toBeVisible();
+  },
+};
 
 export const NonAdmin: Story = {
   render: () => (

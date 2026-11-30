@@ -854,6 +854,7 @@ Local-dev lifecycle (`make openshift-up` / `down` / component swaps) is implemen
 | WEB-UIEX-01 | PatternFly-first presentation | Present | - | PatternFly 6.6.0 | - |
 | WEB-UIEX-02 | Shared component evidence (Storybook) | Partial | Stories for shell only; none in gateway-ui | `.storybook/` | - |
 | WEB-UIEX-03 | Gateway connection experience | Partial | Components exist; command encoding TBD | `gateway-ui/src/gateways/` | - |
+| WEB-UIEX-03.01 | Rename dialog name field has no visible label and retains an accessible name | Present | - | `packages/gateway-management-ui/src/gateways/gateway-rename-dialog.tsx` | - |
 | WEB-I18N-01 | Localization from first implementation | Present | - | `i18n/`, `locales/en.json` | - |
 | WEB-QUAL-01 | Static analysis | Present | - | `eslint.config.mjs` | - |
 | WEB-QUAL-02 | Test layers | Present | - | `vitest`, `playwright`, `storybook` | - |
