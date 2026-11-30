@@ -18,12 +18,15 @@ Record a human-review risk tier before implementation:
 
 - **Tier 0 - routine:** existing-component prop, text, token, or fixture change.
   Human review is not required unless an explicit trigger occurs.
-- **Tier 1 - normalized:** a new composition using approved patterns,
-  components, terminology, and interaction conventions. Human review is not
-  required when the implementation stays within those contracts.
-- **Tier 2 - judgment:** new page, navigation, cross-page change, shared
-  component or pattern, material responsive change, or any deviation from an
-  established pattern. Human review is required by default.
+- **Tier 1 - normalized:** an implementation that exactly matches a clear,
+  internally consistent target spec and uses approved patterns, components,
+  terminology, and interaction conventions. Human review is not required when
+  no design judgment or Tier 2 trigger occurs.
+- **Tier 2 - judgment:** an implementation with structural or divergence risk,
+  including a new page, navigation change, shared component or pattern, material
+  responsive or accessibility-semantics change, page-specific divergence, or a
+  deviation from the target spec or established pattern. Human review is
+  required by default.
 
 When signals conflict, choose the higher tier and explain why.
 
