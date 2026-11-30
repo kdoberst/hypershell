@@ -1125,6 +1125,20 @@ behavior, including state-based disabled controls defined by WEB-ACC-08.
 - AND Rename SHALL use the existing rename flow
 - AND Delete SHALL use the existing confirmation flow
 
+#### Scenario: WEB-GLIS-27.06 -- Detail header shows Rename only
+
+- GIVEN a user opens a Gateway detail page whose `can_edit` capability is `true` and `can_delete` capability is `false`
+- WHEN the user opens the actions menu
+- THEN Rename SHALL appear and use the existing rename flow
+- AND Delete and the menu separator SHALL NOT appear
+
+#### Scenario: WEB-GLIS-27.07 -- Detail header shows Delete only
+
+- GIVEN a user opens a Gateway detail page whose `can_edit` capability is `false` and `can_delete` capability is `true`
+- WHEN the user opens the actions menu
+- THEN Delete SHALL appear and use the existing confirmation flow
+- AND Rename and the menu separator SHALL NOT appear
+
 ## Non-Goals
 
 - This specification does not add a Cluster type dropdown filter to the gateway list; that requires server-side filtering support.
