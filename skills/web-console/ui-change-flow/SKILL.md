@@ -41,19 +41,43 @@ or PatternFly workflow.
    guess the visible elements or PatternFly mapping from the filename alone.
 2. Inspect the affected production component, owning spec, positive pattern
    library, and relevant shared UI package before choosing a tier.
-3. Classify the change:
-   - **Tier 0: exact match.** The implementation already matches the approved
-     spec, mockup, and established pattern; only localized copy, tokens, props,
-     or fixtures change.
-   - **Tier 1: normalized implementation.** A new composition uses only existing
-     approved patterns, components, terminology, and interaction conventions,
-     and still matches the approved spec or mockup.
-   - **Tier 2: structural or divergence risk.** The change introduces a new page,
-     navigation change, cross-page change, new shared component or pattern,
-     materially changed responsive behavior, or any deviation from the approved
-     spec, mockup, or established pattern.
-4. Record the tier and a one-to-three sentence rationale. If classification is
+3. Establish the specification baseline:
+   - The **baseline spec** describes the UI before this work.
+   - The **target spec** is the self-contained, reconciled owning spec after
+     this work's requested behavior is written into it.
+   - The **implemented result** is the final code, tests, and visual output.
+4. Classify by comparing the implemented result with the target spec, not with
+   the baseline spec:
+   - **Tier 0: exact match.** The implemented result exactly matches the target
+     spec and established pattern; only localized copy, tokens, props, or
+     fixtures change.
+   - **Tier 1: normalized implementation.** The implemented result exactly
+     matches a clear, internally consistent target spec and uses only existing
+     approved patterns, components, terminology, and interaction conventions.
+     A small, consistent, bounded change across two pages can be Tier 1 when
+     it requires no new pattern or design judgment.
+   - **Tier 2: structural or divergence risk.** The implemented result is
+     ambiguous, diverges from the target spec, creates page-specific divergence,
+     changes navigation, layout, responsive behavior, or accessibility
+     semantics, introduces a new or materially changed shared component or
+     pattern, or has unresolved conflicts among specs, patterns, or visual
+     inputs.
+5. Record the tier and a one-to-three sentence rationale. If classification is
    uncertain, choose the higher tier and say why.
+
+### Classification examples
+
+| Tier | Example |
+|---|---|
+| Tier 0 | Change a localized button label or message ID without changing semantics, component, state, layout, or accessibility. |
+| Tier 1 | Hide gateway Rename and Delete menu actions on the list and detail pages based on `can_edit` and `can_delete`, after the owning spec fully describes both pages, permission states, and removal from keyboard and screen-reader access. |
+| Tier 2 | Introduce an "all buttons are purple" visual convention or another new reusable pattern that future work will depend on. |
+| Tier 2 | Change navigation, create a page, materially alter responsive behavior, or leave conflicting requirements unresolved. |
+| Tier 2 | Implement a component according to PatternFly guidance when the requested visual or interaction conflicts with that guidance; the result differs from the provided mockup and needs human review of the intentional deviation. |
+
+The number of affected pages is not a tier by itself. Scale, consistency,
+shared surface area, and unresolved design or specification ambiguity determine
+the tier.
 
 ### Tier 0 copy-only fast path
 
@@ -79,7 +103,9 @@ whether each input is text, static, interactive, or an existing UI.
 
 1. Locate the owning spec. Do not rely on the issue, Jira item, or mockup as the
    permanent behavioral description.
-2. Make the tier-based spec decision:
+2. Make the tier-based spec decision. Before implementation, reconcile every
+   applicable owning feature spec, pattern rule, accessibility requirement,
+   and visual input into the target spec:
    - Tier 0 normally makes no spec change. If requested behavior is observable
      and not represented, update the spec anyway.
    - Tier 1 updates acceptance criteria or state coverage when the existing spec
@@ -93,12 +119,18 @@ whether each input is text, static, interactive, or an existing UI.
    mockup and design-review story using the references below. Otherwise, keep an
    attached mockup as intent and do not create a repository mockup.
 
+An agent-written target spec can be authoritative only when the work item
+clearly prescribes the behavior, all conflicting existing requirements are
+reconciled, no visual or interaction design judgment is required, and relevant
+states are fully specified. If any of those conditions is false, request human
+input or classify the change Tier 2.
+
 Required evidence: owning spec path, decision made, and, when used, the source
 visual reference and repository mockup story.
 
 ## 3. Implement
 
-1. Implement only against the approved spec and the applicable HyperShell and
+1. Implement only against the target spec and the applicable HyperShell and
    PatternFly references in this skill.
 2. Follow component-selection order exactly:
    1. Existing HyperShell component or approved positive pattern.
@@ -172,7 +204,9 @@ cannot apply to this change.
 
 Creating or materially changing a shared pattern changes the work to Tier 2 and
 requires human UI review. A pattern remains `candidate` until human review
-approves its contract and canonical example.
+approves its contract and canonical example. Future work may rely on the pattern
+only after that approval; do not treat a newly written candidate pattern as an
+established approved pattern.
 
 Required evidence: search inventory, rejection reasons, pattern document,
 index entry, story, checker result, and human-review trigger.
@@ -209,10 +243,10 @@ rerun result, build-gate terminal state when applicable, and any documented bloc
 
 Set `human_review_required: true` when any trigger applies:
 
-- The final built item differs from the approved spec, work item, or mockup.
+- The final built item differs from the target spec, work item, or visual input.
 - The change introduces structural or pattern risk, including Tier 2 work.
-- No static or interactive mockup was provided and the change is beyond Tier 0.
-- No visual input was provided and the agent made Tier 1 or Tier 2 design decisions.
+- No visual input was provided and the agent had to make a visual or interaction
+  design decision that the target spec does not fully prescribe.
 - A spec, requirement, status model, interaction pattern, or shared component
   contract changed.
 - Accessibility or usability risk could not be resolved automatically.
@@ -273,11 +307,11 @@ Example completed human-review result:
   "schema_version": "1",
   "phase": "code-implementation",
   "outcome": "completed",
-  "rationale": "Implemented the approved Tier 2 spec and completed all applicable checks.",
+  "rationale": "Implemented the reconciled Tier 2 target spec and completed all applicable checks.",
   "pr_number": 123,
   "head_sha": "0123456",
   "human_review_required": true,
-  "human_review_reason": "Tier 2 layout change with no mockup; verify the final navigation and empty/error states."
+  "human_review_reason": "Tier 2 layout change; verify the final navigation and empty/error states."
 }
 ```
 

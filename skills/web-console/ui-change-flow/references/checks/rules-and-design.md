@@ -67,7 +67,8 @@ These rules are not owned by a visual pattern and remain in this catalog.
 - **Check:** follow `catalog/new-pattern-determination.md`.
 - **Evidence:** `NPD-*` results recorded by that workflow.
 - **Fail when:** a new pattern bypasses the determination workflow or human
-  review.
+  review. Keep the pattern `candidate` until human review approves it; future
+  work may rely on it only after that approval.
 
 ### RD-015 - Presentation boundary
 
