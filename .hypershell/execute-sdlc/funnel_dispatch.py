@@ -906,6 +906,7 @@ def parse_args(argv=None):
                         help='seconds between mechanical Jira drift checks; unchanged observations never launch an agent (default: 21600)')
     parser.add_argument('--repo', default=os.environ.get('REPOSITORY', 'openshift-online/hypershell'))
     parser.add_argument('--fullsend-dir', default=os.environ.get('FULLSEND_DIR', '.fullsend'))
+    parser.add_argument('--fullsend-binary', default=os.environ.get('FULLSEND_BINARY'), help='Linux fullsend binary passed to fullsend run')
     parser.add_argument('--target-repo', default=os.environ.get('TARGET_REPO', os.getcwd()))
     parser.add_argument('--state-dir', type=Path, default=Path(os.environ.get('XDG_STATE_HOME', str(Path.home()/'.local/state')))/'hypershell/funnel')
     parser.add_argument('--log-dir', type=Path, default=os.environ.get('LOGDIR'))
