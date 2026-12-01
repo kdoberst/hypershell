@@ -10,6 +10,10 @@ providers:
   - vertex-ai
   - github
   - package-registries
+  - providers/github-user-images.yaml
+openshell:
+  profiles:
+    - profiles/github-user-images.yaml
 host_files:
   - src: ${GOOGLE_APPLICATION_CREDENTIALS}
     dest: /tmp/.gcp-credentials.json
