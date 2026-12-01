@@ -37,6 +37,13 @@ def pr(number=10, body='Fixes #1'):
 
 
 class SharedAgentTests(unittest.TestCase):
+    def test_fullsend_binary_can_be_set_by_cli_or_environment(self):
+        args = funnel.parse_args(['agent/scope/test', '--dry-run', '--fullsend-binary', '/tmp/fullsend-linux'])
+        self.assertEqual(args.fullsend_binary, '/tmp/fullsend-linux')
+        with patch.dict(os.environ, {'FULLSEND_BINARY': '/tmp/fullsend-from-env'}):
+            args = funnel.parse_args(['agent/scope/test', '--dry-run'])
+        self.assertEqual(args.fullsend_binary, '/tmp/fullsend-from-env')
+
     def test_local_harness_keeps_shared_agents_and_hosted_config_unchanged(self):
         from local_harness import prepare
         import shutil
