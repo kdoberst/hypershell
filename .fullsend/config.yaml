@@ -19,3 +19,11 @@ agents:
       source: harness/release-verification.yaml
     - name: update-openshell
       source: harness/update-openshell.yaml
+
+inference:
+    gateway:
+        url: https://api.enmaas.devshift.net
+        auth: api-key
+        models:
+            gpt-6-luna:
+                api: openai-responses
