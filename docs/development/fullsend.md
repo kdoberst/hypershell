@@ -90,6 +90,18 @@ Google Cloud project and region. To skip Jira deliberately, add
 `FULLSEND_LIFECYCLE=github-only`. Otherwise, setup below assumes the complete
 Jira and GitHub lifecycle.
 
+On macOS, the host `fullsend` executable cannot be copied into the Linux
+sandbox. Fullsend normally downloads a matching release binary automatically.
+If that download is unavailable or produces an unusable binary, download the
+matching Linux archive, extract `fullsend`, and set the absolute path in
+`.hypershell/fullsend.env`:
+
+```sh
+FULLSEND_BINARY=/path/to/linux/fullsend
+```
+
+The dispatcher passes that path to `fullsend run --fullsend-binary`.
+
 ### 3. Authenticate GitHub
 
 ```sh
@@ -441,6 +453,7 @@ not read. If `FULLSEND_ISSUE_IMAGES_DIR` is unset (for example, a manual
 | Gateway token expired or redirect URI rejected | Press `s` and reconnect through `hsctl`; inspect diagnostics with `d` |
 | Nothing is running | Check `make fullsend-status`, scope/allowed labels, completed runs (`c`), backoff, and gateway status |
 | Another dispatcher owns the repository | Resume the existing instance or wait for ownership; do not delete state or locks |
+| Sandbox startup says `/sandbox/workspace/bin/fullsend` is not executable | Set `FULLSEND_BINARY` to a valid Linux `fullsend` binary and retry the failed job |
 
 For scheduling semantics, durable state, sandbox toolchains, and contributor
 checks, see the [dispatcher reference](../../.hypershell/execute-sdlc/README.md).
