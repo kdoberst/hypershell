@@ -14,32 +14,33 @@ import (
 )
 
 type Config struct {
-	SettingsFile string             `json:"settings_file"`
-	Settings     []Setting          `json:"settings"`
-	Runtime      string             `json:"runtime_settings"`
-	RetryFailed  string             `json:"retry"`
-	Scope        string             `json:"scope"`
-	Watch        bool               `json:"watch"`
-	DryRun       bool               `json:"dry_run"`
-	Plain        bool               `json:"plain"`
-	Status       bool               `json:"status"`
-	Retry        string             `json:"retry_uncertain"`
-	Concurrency  int                `json:"concurrency"`
-	Poll         int                `json:"poll_interval"`
-	AuthRetry    int                `json:"auth_retry"`
-	AuthCheck    int                `json:"auth_check_interval"`
-	Backoff      int                `json:"backoff"`
-	BackoffMax   int                `json:"backoff_max"`
-	Lifecycle    string             `json:"lifecycle"`
-	Repo         string             `json:"repo"`
-	FullsendDir  string             `json:"fullsend_dir"`
-	TargetRepo   string             `json:"target_repo"`
-	StateDir     string             `json:"state_dir"`
-	LogDir       string             `json:"log_dir"`
-	Model        string             `json:"model"`
-	GatewayName  string             `json:"gateway_name"`
-	Jira         json.RawMessage    `json:"jira_selection"`
-	Environment  map[string]*string `json:"environment"`
+	SettingsFile   string             `json:"settings_file"`
+	Settings       []Setting          `json:"settings"`
+	Runtime        string             `json:"runtime_settings"`
+	RetryFailed    string             `json:"retry"`
+	Scope          string             `json:"scope"`
+	Watch          bool               `json:"watch"`
+	DryRun         bool               `json:"dry_run"`
+	Plain          bool               `json:"plain"`
+	Status         bool               `json:"status"`
+	Retry          string             `json:"retry_uncertain"`
+	Concurrency    int                `json:"concurrency"`
+	Poll           int                `json:"poll_interval"`
+	AuthRetry      int                `json:"auth_retry"`
+	AuthCheck      int                `json:"auth_check_interval"`
+	Backoff        int                `json:"backoff"`
+	BackoffMax     int                `json:"backoff_max"`
+	Lifecycle      string             `json:"lifecycle"`
+	Repo           string             `json:"repo"`
+	FullsendDir    string             `json:"fullsend_dir"`
+	FullsendBinary string             `json:"fullsend_binary"`
+	TargetRepo     string             `json:"target_repo"`
+	StateDir       string             `json:"state_dir"`
+	LogDir         string             `json:"log_dir"`
+	Model          string             `json:"model"`
+	GatewayName    string             `json:"gateway_name"`
+	Jira           json.RawMessage    `json:"jira_selection"`
+	Environment    map[string]*string `json:"environment"`
 }
 type Adapter struct {
 	Runtime string
@@ -303,7 +304,7 @@ func envDefault(k, d string) string {
 }
 func (s *Store) launch(c Config, a Adapter, j Job) error {
 	j.Repo = c.Repo
-	j.Command = []string{"fullsend", "run", j.Agent, "--fullsend-dir", c.FullsendDir, "--target-repo", c.TargetRepo}
+	j.Command = launchCommand(c, j)
 	if c.Model != "" {
 		j.Command = append(j.Command, "--model", c.Model)
 	}
@@ -362,6 +363,16 @@ func (s *Store) launch(c Config, a Adapter, j Job) error {
 	}
 	go func() { _ = cmd.Wait() }() // Outcome is persisted by the detached worker, not this waiter.
 	return nil
+}
+func launchCommand(c Config, j Job) []string {
+	command := []string{"fullsend", "run", j.Agent, "--fullsend-dir", c.FullsendDir, "--target-repo", c.TargetRepo}
+	if c.FullsendBinary != "" {
+		command = append(command, "--fullsend-binary", c.FullsendBinary)
+	}
+	if c.Model != "" {
+		command = append(command, "--model", c.Model)
+	}
+	return command
 }
 func safeName(s string) string {
 	return strings.Map(func(r rune) rune {
