@@ -1480,6 +1480,30 @@ function DetailsTab({
                 </DescriptionList>
               </CardBody>
             </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  <Title headingLevel="h2" size="xl">
+                    Connections
+                  </Title>
+                </CardTitle>
+              </CardHeader>
+              <CardBody>
+                <DescriptionList>
+                  <DescriptionListGroup>
+                    <DescriptionListTerm>Active sandboxes</DescriptionListTerm>
+                    <DescriptionListDescription>3</DescriptionListDescription>
+                  </DescriptionListGroup>
+                  <DescriptionListGroup>
+                    <DescriptionListTerm>Status summary</DescriptionListTerm>
+                    <DescriptionListDescription>
+                      <HealthStatus appearance="success" label="Healthy" />
+                      {" · Running"}
+                    </DescriptionListDescription>
+                  </DescriptionListGroup>
+                </DescriptionList>
+              </CardBody>
+            </Card>
           </GridItem>
         </Grid>
       </StackItem>
