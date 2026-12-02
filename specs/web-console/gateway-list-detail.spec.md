@@ -1066,6 +1066,63 @@ mandatory web-console completion gate.
 - WHEN the user switches "My operations / All operations" and the outcome filter
 - THEN the findings list SHALL update to match the selected scope and outcome
 
+### Requirement: WEB-GLIS-27 -- Gateway Connections Summary
+
+The Details tab SHALL include a read-only **Connections** card below **Placement** in the right column, beside **Identity**. On wide layouts, the **Overview** card SHALL remain full width, **Identity** SHALL occupy the left column, and **Placement** and **Connections** SHALL stack in the right column. On narrow layouts, the cards SHALL stack in this order: **Overview**, **Identity**, **Placement**, **Connections**.
+
+The Connections card SHALL show two labeled values:
+
+- **Active sandboxes** SHALL use `active_sandbox_count` from the currently loaded Gateway record. The count definition SHALL remain the one in [openshell-gateway-sandbox-count.spec.md](../platform/openshell-gateway-sandbox-count.spec.md) (OSG-SBX-01): active sandbox pods in `Running` or `Pending`. The UI SHALL NOT recompute the count. It SHALL use the same value and localized unavailable treatment as the Overview field in WEB-GLIS-09. A count of zero SHALL display as zero. Showing this count in both cards is intentional.
+- **Status summary** SHALL use the shared `GatewayStatus` treatment for the Gateway's operational `status`, followed by its lifecycle `phase` as text, separated by a visible middle dot. The shared status mapping SHALL determine the icon and label. The icon SHALL represent operational health only; `phase` SHALL remain visible text and SHALL NOT be used to infer health. An absent or empty `status` or `phase` SHALL display a localized unknown value.
+
+Both values SHALL come from the Gateway record already used by the Details tab. The Connections card SHALL NOT make a separate API request. It SHALL update with the existing gateway detail refresh and polling behavior. While the gateway record loads or fails to load, the existing detail-page loading or error state SHALL apply. The card SHALL add no action controls or per-sandbox rows. Its heading and description-list labels SHALL remain available to assistive technology, and status SHALL remain understandable without color or icon alone.
+
+The source visual reference is the static mockup attached to GitHub issue #19. The corresponding repository design-review example is the **Details** story in `specs/web-console/mockups/gateways/gateway-detail.stories.tsx` (`Mockups/Gateways/Gateway detail`).
+
+#### Scenario: WEB-GLIS-27.01 -- Connections card shows current Gateway values
+
+- GIVEN a Gateway record has `active_sandbox_count = 3`, `status = "Healthy"`, and `phase = "Running"`
+- WHEN the Details tab renders
+- THEN the Connections card SHALL appear below Placement in the right column
+- AND it SHALL show **Active sandboxes** as `3`
+- AND it SHALL show **Status summary** as `Healthy · Running`, with the shared healthy status icon beside `Healthy`
+- AND the Overview card SHALL continue to show the same active sandbox count
+
+#### Scenario: WEB-GLIS-27.02 -- Zero and unavailable values are clear
+
+- GIVEN a Gateway record has `active_sandbox_count = 0`
+- WHEN the Connections card renders
+- THEN **Active sandboxes** SHALL show `0`
+
+- GIVEN the Gateway record has no active sandbox count
+- WHEN the Connections card renders
+- THEN **Active sandboxes** SHALL use the same localized unavailable value as the Overview card
+
+- GIVEN the Gateway record has an absent or empty `status` or `phase`
+- WHEN the Connections card renders
+- THEN the missing value SHALL be shown as a localized unknown value
+- AND an unknown `status` SHALL NOT use a healthy appearance
+
+#### Scenario: WEB-GLIS-27.03 -- Existing detail query owns Connections data
+
+- GIVEN the gateway detail query has loaded a Gateway record
+- WHEN the user refreshes the Details tab or the query polls for status changes
+- THEN the Overview and Connections cards SHALL update from that same record
+- AND the Connections card SHALL NOT issue a separate API request
+
+- GIVEN the gateway detail query is loading or fails
+- WHEN the Details tab renders
+- THEN the existing detail-page loading or error state SHALL apply
+
+#### Scenario: WEB-GLIS-27.04 -- Connections card stacks on narrow layouts
+
+- GIVEN the Details tab renders at a narrow viewport
+- WHEN the page content reflows
+- THEN the Overview, Identity, Placement, and Connections cards SHALL stack in that order
+- AND the card content SHALL remain available without horizontal scrolling
+
+---
+
 ## Non-Goals
 
 - This specification does not add a Cluster type dropdown filter to the gateway list; that requires server-side filtering support.
