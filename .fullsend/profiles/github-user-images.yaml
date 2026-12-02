@@ -3,13 +3,19 @@ id: github-user-images
 display_name: GitHub user images
 description: Read-only download of images attached to GitHub issues and pull requests (UI mockups)
 category: data
-# GitHub serves issue and PR attachments from signed, short-lived URLs on this
-# host. The URLs carry their own JWT, so no credential is attached.
+# The rendered body_html of an issue, PR, or comment links each attachment to a
+# signed, short-lived URL on this host (public and private repositories alike).
+# The URL carries its own JWT, so no credential is attached. Raw
+# github.com/user-attachments links redirect to unstable S3 hosts instead and are
+# deliberately not allowed; see
+# skills/web-console/ui-change-flow/references/visual-input.md.
 endpoints:
   - host: private-user-images.githubusercontent.com
     port: 443
     protocol: rest
     access: read-only
     enforcement: enforce
+# Agents fetch attachments with curl from the shell; node covers tool-based fetches.
 binaries:
+  - "**/curl"
   - "**/node"

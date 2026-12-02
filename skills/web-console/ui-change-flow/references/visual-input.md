@@ -53,6 +53,26 @@ image, record the capability limit and request a text inventory, DOM/story
 description, or accessible interactive mockup. A component map based only on the
 attachment filename or issue title is invalid.
 
+### Retrieving GitHub issue and pull request attachments
+
+Do not download the raw `https://github.com/user-attachments/assets/<id>` link
+from the Markdown body. It redirects to an S3 host that changes between images
+and is not allowed by the sandbox network policy. Instead, request the rendered
+HTML, which links each attachment to a signed, short-lived URL on
+`private-user-images.githubusercontent.com`:
+
+```shell
+gh api -H 'Accept: application/vnd.github.html+json' \
+  "repos/${REPOSITORY}/issues/${ISSUE_NUMBER}" --jq .body_html
+```
+
+Use `.../issues/<n>/comments` the same way for comment attachments, and
+`.../pulls/<n>` for pull request bodies. Take each `src` beginning with
+`https://private-user-images.githubusercontent.com/`, replace `&amp;` with `&`,
+and download it with `curl --fail --silent --show-error -o <file> '<url>'`. The
+URL expires after a few minutes, so fetch the HTML again if the download returns
+403 or 404. Then open the saved file with your image-viewing tool.
+
 When a supplied mockup uses a PatternFly component in a way that conflicts with
 its documented purpose, select the semantically correct component for the user
 outcome and record the deviation. The mockup is visual intent, not permission to
