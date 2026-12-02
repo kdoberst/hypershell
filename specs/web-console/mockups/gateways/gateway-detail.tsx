@@ -1439,47 +1439,83 @@ function DetailsTab({
             </Card>
           </GridItem>
           <GridItem lg={6} span={12}>
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  <Title headingLevel="h2" size="xl">
-                    Placement
-                  </Title>
-                </CardTitle>
-              </CardHeader>
-              <CardBody>
-                <DescriptionList>
-                  <DescriptionListGroup>
-                    <DescriptionListTerm>Cluster type</DescriptionListTerm>
-                    <DescriptionListDescription>
-                      IBM Public Kata
-                    </DescriptionListDescription>
-                  </DescriptionListGroup>
-                  <DescriptionListGroup>
-                    <DescriptionListTerm>Cluster name</DescriptionListTerm>
-                    <DescriptionListDescription>
-                      aws-us-east-1-production
-                    </DescriptionListDescription>
-                  </DescriptionListGroup>
-                  {placement.region ? (
-                    <DescriptionListGroup>
-                      <DescriptionListTerm>Region</DescriptionListTerm>
-                      <DescriptionListDescription>
-                        {placement.region}
-                      </DescriptionListDescription>
-                    </DescriptionListGroup>
-                  ) : null}
-                  {placement.runtime ? (
-                    <DescriptionListGroup>
-                      <DescriptionListTerm>Runtime</DescriptionListTerm>
-                      <DescriptionListDescription>
-                        {placement.runtime}
-                      </DescriptionListDescription>
-                    </DescriptionListGroup>
-                  ) : null}
-                </DescriptionList>
-              </CardBody>
-            </Card>
+            <Stack hasGutter>
+              <StackItem>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>
+                      <Title headingLevel="h2" size="xl">
+                        Placement
+                      </Title>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardBody>
+                    <DescriptionList>
+                      <DescriptionListGroup>
+                        <DescriptionListTerm>Cluster type</DescriptionListTerm>
+                        <DescriptionListDescription>
+                          IBM Public Kata
+                        </DescriptionListDescription>
+                      </DescriptionListGroup>
+                      <DescriptionListGroup>
+                        <DescriptionListTerm>Cluster name</DescriptionListTerm>
+                        <DescriptionListDescription>
+                          aws-us-east-1-production
+                        </DescriptionListDescription>
+                      </DescriptionListGroup>
+                      {placement.region ? (
+                        <DescriptionListGroup>
+                          <DescriptionListTerm>Region</DescriptionListTerm>
+                          <DescriptionListDescription>
+                            {placement.region}
+                          </DescriptionListDescription>
+                        </DescriptionListGroup>
+                      ) : null}
+                      {placement.runtime ? (
+                        <DescriptionListGroup>
+                          <DescriptionListTerm>Runtime</DescriptionListTerm>
+                          <DescriptionListDescription>
+                            {placement.runtime}
+                          </DescriptionListDescription>
+                        </DescriptionListGroup>
+                      ) : null}
+                    </DescriptionList>
+                  </CardBody>
+                </Card>
+              </StackItem>
+              <StackItem>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>
+                      <Title headingLevel="h2" size="xl">
+                        Connections
+                      </Title>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardBody>
+                    <DescriptionList>
+                      <DescriptionListGroup>
+                        <DescriptionListTerm>
+                          Active sandboxes
+                        </DescriptionListTerm>
+                        <DescriptionListDescription>
+                          3
+                        </DescriptionListDescription>
+                      </DescriptionListGroup>
+                      <DescriptionListGroup>
+                        <DescriptionListTerm>
+                          Status summary
+                        </DescriptionListTerm>
+                        <DescriptionListDescription>
+                          <HealthStatus appearance="success" label="Healthy" />
+                          {" · Running"}
+                        </DescriptionListDescription>
+                      </DescriptionListGroup>
+                    </DescriptionList>
+                  </CardBody>
+                </Card>
+              </StackItem>
+            </Stack>
           </GridItem>
         </Grid>
       </StackItem>
