@@ -1066,6 +1066,53 @@ mandatory web-console completion gate.
 - WHEN the user switches "My operations / All operations" and the outcome filter
 - THEN the findings list SHALL update to match the selected scope and outcome
 
+---
+
+### Requirement: WEB-GLIS-27 -- Gateway Connections Summary
+
+The **Details** tab SHALL show a **Connections** card below **Placement** in the
+right column of the Identity and Placement layout. The card SHALL contain
+**Active sandboxes** and **Status summary** fields. At narrow widths, the
+Identity card SHALL appear first, followed by Placement and Connections.
+
+The card SHALL use the gateway detail response already used by the Overview
+card. **Active sandboxes** SHALL show the same gateway-scoped active sandbox
+count shown in Overview; orphaned sandboxes SHALL remain excluded as specified
+in WEB-GLIS-14. When the count is unavailable, the field SHALL show the
+localized unavailable value used by Overview.
+
+**Status summary** SHALL show the Gateway's status using the shared gateway
+status presentation and SHALL show its lifecycle phase as readable text when
+the phase is available. The status and phase SHALL remain distinct values; the
+summary SHALL NOT infer health from phase alone. If the phase is unavailable,
+the field SHALL show the localized unavailable value. The card SHALL use the
+Details tab's existing data refresh and SHALL NOT load a separate gateway
+request.
+
+#### Scenario: WEB-GLIS-27.01 -- Connections card shows gateway data
+
+- GIVEN a gateway has 3 active sandboxes, status `Healthy`, and phase `Running`
+- WHEN the Details tab renders
+- THEN the Connections card SHALL appear below Placement in the right column
+- AND Active sandboxes SHALL show `3`
+- AND Status summary SHALL show the healthy status and the `Running` phase
+- AND the count SHALL match the count shown in Overview
+
+#### Scenario: WEB-GLIS-27.02 -- Unavailable values remain explicit
+
+- GIVEN the gateway response has no active sandbox count or lifecycle phase
+- WHEN the Connections card renders
+- THEN Active sandboxes SHALL show the localized unavailable value
+- AND Status summary SHALL show the available gateway status and the localized
+  unavailable value for phase
+
+#### Scenario: WEB-GLIS-27.03 -- Connections uses Details data and layout
+
+- GIVEN the Details tab is showing the Connections card
+- WHEN the user refreshes the Details tab or views it at a narrow width
+- THEN the card SHALL update from the existing gateway detail request
+- AND Identity, Placement, and Connections SHALL stack in that order
+
 ## Non-Goals
 
 - This specification does not add a Cluster type dropdown filter to the gateway list; that requires server-side filtering support.
