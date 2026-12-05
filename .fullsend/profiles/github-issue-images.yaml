@@ -1,0 +1,18 @@
+---
+id: github-issue-images
+display_name: GitHub issue images
+description: >-
+  Read-only download of images attached to GitHub issues and comments
+  (private-user-images.githubusercontent.com) with the gh CLI. The signed URLs
+  come from the html+json rendering of an issue or comment. gh does not send
+  GH_TOKEN to this host. The S3 host behind github.com/user-attachments
+  redirects stays blocked.
+category: data
+endpoints:
+  - host: private-user-images.githubusercontent.com
+    port: 443
+    protocol: rest
+    access: read-only
+    enforcement: enforce
+binaries:
+  - "**/gh"

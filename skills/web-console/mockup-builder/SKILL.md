@@ -257,7 +257,7 @@ image of the mockup. Never export them automatically.
    `<name>-<state>-<desktop|narrow>.png`. Never commit screenshots.
 4. Give the developer the file paths. GitHub has no API for attaching images
    to an issue, so the developer drags the PNGs into the issue themselves.
-   Fullsend stages attached images for its agents; the mockup reference still
+   Fullsend agents download attached images themselves; the mockup reference still
    gives them every state, so suggest including both.
 
 ## References
