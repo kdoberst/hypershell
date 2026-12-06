@@ -779,3 +779,49 @@
 .sv-diff__rendered mark.sv-diff__word {
   color: inherit;
 }
+
+/* Guide view */
+.sv-guide__lead {
+  max-width: 72ch;
+}
+
+.sv-guide__question {
+  font-weight: var(--pf-t--global--font--weight--body--bold);
+}
+
+.sv-guide__muted {
+  color: var(--pf-t--global--text--color--subtle);
+}
+
+.sv-guide__icon {
+  color: var(--pf-t--global--icon--color--brand--default);
+  font-size: var(--pf-t--global--icon--size--lg);
+  display: inline-flex;
+}
+
+.sv-guide__tier {
+  border: var(--pf-t--global--border--width--regular) solid
+    var(--pf-t--global--border--color--default);
+  border-radius: var(--pf-t--global--border--radius--small);
+  padding: var(--pf-t--global--spacer--md);
+  height: 100%;
+}
+
+.sv-guide__arrow {
+  color: var(--pf-t--global--icon--color--subtle);
+  flex-shrink: 0;
+}
+
+.sv-guide__step {
+  min-width: 0;
+  height: 100%;
+}
+
+.sv-guide__tabs {
+  background: var(--pf-t--global--background--color--primary--default);
+}
+
+.sv-guide {
+  height: 100%;
+  overflow: auto;
+}

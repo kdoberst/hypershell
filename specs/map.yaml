@@ -1,0 +1,370 @@
+# Human navigation map for specs/, read by the spec viewer's Guide view.
+# Three levels: chapter -> section -> specs. Target: <= 7 children per level.
+# Every spec file appears exactly once (checked by script). Paths relative to specs/.
+# A spec entry is a path, or a mapping:
+#   path:    the spec file (relative to specs/)
+#   summary: 1-2 plain-language sentences on what the spec is about
+#   rules:   3-6 plain-language bullets stating what the spec decides
+#   checked: `git hash-object` of the spec when summary/rules were written;
+#            the viewer flags the entry as possibly stale when the file changes.
+# Decisions (2026-12-05): keep 7 chapters; "How we build HyperShell" lives in its
+# own tab, separate from the product view; placement judgment calls accepted.
+
+tabs:
+  - id: product
+    title: The product
+    summary: What HyperShell does and how it works, from the user's point of view.
+  - id: engineering
+    title: How we build it
+    summary: Standards, development, testing, delivery, and the agents that build HyperShell.
+
+title: HyperShell
+summary: >
+  HyperShell runs OpenShell gateways for teams across many Kubernetes clusters
+  and clouds. You register clusters, ask for a gateway, and the platform builds
+  it, wires up identity and TLS, keeps it healthy, and tears it down when you
+  are done. Teams then use the gateway to run sandboxes and AI agents.
+picture:
+  - label: Global Hub
+    detail: Federated identity root for the whole fleet
+    chapter: platform
+  - label: Cloud Hub
+    detail: API server, PostgreSQL desired state, and the control plane
+    chapter: platform
+  - label: ManagedClusters
+    detail: Kubernetes clusters where OpenShell gateways run
+    chapter: gateway-lifecycle
+  - label: Sandboxes and agents
+    detail: What teams run on their gateways
+    chapter: agents
+
+chapters:
+
+  - id: platform
+    icon: cluster
+    tab: product
+    title: Stand up the platform
+    question: Where do gateways run, and how does the platform fit together?
+    summary: >
+      The three-tier hub-and-spoke layout, the data model, the control plane that
+      turns database rows into Kubernetes resources, and how clusters join.
+    sections:
+      - title: The big picture
+        summary: Topology, the resources HyperShell stores, and how reconciliation works.
+        specs:
+          - platform/global-architecture.spec.md
+          - platform/data-model.spec.md
+          - platform/control-plane.spec.md
+      - title: Bring a cluster in
+        summary: A ManagedCluster registers itself, checks its own health, and talks to the hub securely.
+        specs:
+          - platform/managed-cluster-registration.spec.md
+          - platform/managed-cluster-self-healthcheck.spec.md
+          - platform/hub-grpc-tls.spec.md
+      - title: Platform sign-in
+        summary: How people authenticate to HyperShell itself (OIDC).
+        specs:
+          - platform/oidc-integration.spec.md
+          - platform/oidc-integration.transitional.spec.md
+      - title: Keep OpenShell current
+        summary: New upstream OpenShell images are detected, tested, and rolled in automatically.
+        specs:
+          - platform/openshell-image-auto-update.spec.md
+
+  - id: gateway-lifecycle
+    icon: gateway
+    layout: timeline
+    tab: product
+    title: Create and run a gateway
+    question: What happens from "create gateway" to "deleted"?
+    summary: >
+      A gateway's life as a timeline: choose where it goes, watch it provision,
+      the pieces it is built from, keeping it healthy, and cleaning it up.
+    sections:
+      - title: 1. Ask for a gateway
+        summary: What a gateway is, how you pick a cluster for it, and how its config is generated and validated.
+        specs:
+          - platform/openshell-gateway.spec.md
+          - web-console/gateway-provision-placement.spec.md
+          - platform/hsctl-placement.spec.md
+          - platform/generated-gateway-config-validation.spec.md
+          - platform/openshell-gateway-helm-adoption.spec.md
+      - title: 2. Watch it come up
+        summary: Provisioning steps the user sees, the phase/health words we use, and how many reconcile at once.
+        specs:
+          - platform/gateway-provisioning-progress.spec.md
+          - platform/gateway-phase-vocabulary.spec.md
+          - platform/openshell-gateway-health.spec.md
+          - platform/gateway-reconcile-concurrency.spec.md
+      - title: 3. What a gateway is built from
+        summary: Its database, routing, TLS, Keycloak realm/OIDC, and where its credentials live.
+        specs:
+          - platform/openshell-gateway-database.spec.md
+          - platform/openshell-gateway-routing.spec.md
+          - platform/openshell-gateway-tls.spec.md
+          - platform/openshell-gateway-keycloak.spec.md
+          - platform/openshell-gateway-keycloak.transitional.spec.md
+          - platform/openshell-gateway-oidc.spec.md
+          - platform/openshell-gateway-credentials.spec.md
+      - title: 4. Keep it healthy and current
+        summary: Rotating secrets and showing which OpenShell version each gateway runs.
+        specs:
+          - platform/openshell-gateway-secret-rotation.spec.md
+          - web-console/gateway-version-visibility.spec.md
+      - title: 5. Delete it
+        summary: Finalization, namespace garbage collection, and how deletes flow through watch streams.
+        specs:
+          - platform/gateway-deletion-finalization.spec.md
+          - platform/openshell-gateway-namespace-gc.spec.md
+          - platform/watch-delete-events.spec.md
+
+  - id: gateway-access
+    icon: access
+    tab: product
+    title: Use and share a gateway
+    question: How do people and machines get into a gateway, and what are they allowed to do?
+    summary: >
+      Connecting with the CLI or console, granting access to teammates, giving
+      CI and robots credentials, and the RBAC, policy, and audit guardrails.
+    sections:
+      - title: Connect to it
+        summary: hsctl connection instructions, the OpenShell console, install docs, and in-console help.
+        specs:
+          - platform/hsctl-gateway-connection.spec.md
+          - platform/openshell-gateway-console.spec.md
+          - platform/openshell-install-docs-link.spec.md
+          - web-console/user-documentation.spec.md
+      - title: Share it with people
+        summary: Owner/Admin/Viewer grants and the one-time default-workspace bootstrap.
+        specs:
+          - path: platform/gateway-access-management.spec.md
+            summary: Gateway owners and admins decide who else can use a gateway, and those grants carry over to the openshell CLI automatically. Three roles, with a safeguard so a gateway is never left without an owner.
+            checked: 815acdb546f4c7fccd7962bd6ff362518b4de3b1
+            rules:
+              - "Each gateway has three roles: Owner > Admin > Viewer. The gateway itself only sees two tiers: Owners and Admins are gateway admins, Viewers are users."
+              - Owners can delete the gateway and grant any role, including Owner. Admins can edit the gateway and manage Admins and Viewers, but cannot touch Owners.
+              - A gateway always keeps at least one Owner. The last Owner cannot leave or be demoted.
+              - A user has exactly one role per gateway, and changing it never drops their access mid-change.
+              - Platform admins can manage access on any gateway, but that does not give them a login to it.
+              - You can grant access to someone who has never signed in. hsctl can do everything the console can.
+          - path: web-console/gateway-access-management.spec.md
+            summary: The console's Manage access tab, where owners and admins see who can use a gateway and add, change, or remove people.
+            checked: 6bba2489c153f4e3e8d1a998bc259a9a5c6f9c7d
+            rules:
+              - A Manage access tab next to Connection lists each user's name, ID, and role, with search and a role filter.
+              - Add users by searching the sign-in directory, then pick a role. Admins never see the Owner option.
+              - Changing your own role or removing someone asks for confirmation. Changing someone else's role happens inline.
+              - Viewers see a read-only list, and Admins cannot act on Owner rows.
+              - While there is only one Owner, that Owner's controls are disabled.
+              - A User grant can skip the default workspace. If adding to it fails, the UI explains why and offers to retry without it.
+          - path: platform/default-workspace-membership-bootstrap.spec.md
+            summary: New gateway users are dropped into the gateway's default workspace once, so they can start working right away. After that, workspace membership belongs to OpenShell, not HyperShell.
+            checked: 4f4f115dfc57bc8b64e87f551df3ba16d89ff1e7
+            rules:
+              - When someone gets the User tier, or a user-level service account is created, they are added once to the gateway's default workspace.
+              - Owners, Admins, and admin-level service accounts are not added, and any request can opt out.
+              - It is one-shot. HyperShell never repairs or removes the membership later, not even on revoke.
+              - If OpenShell rejects the add, the grant or service account creation fails.
+              - Each gateway gets a hidden bootstrap admin identity to make the call. Its credential never appears in the API or logs, and it is removed with the gateway.
+              - Every add, successful or not, is audited.
+      - title: Give machines access
+        summary: Service accounts for the platform and for a gateway, and keyless CI via OIDC token exchange.
+        specs:
+          - platform/platform-service-accounts.spec.md
+          - platform/openshell-gateway-service-accounts.spec.md
+          - platform/ci-trust-ext-api.spec.md
+      - title: Guardrails
+        summary: Who can do what (RBAC), Cedar policies enforced at the gateway, and audit records.
+        specs:
+          - security/rbac-enforcement.spec.md
+          - platform/platform-gateway-policy.spec.md
+          - web-console/platform-policy-admin.spec.md
+          - security/audit-capture.spec.md
+
+  - id: agents
+    icon: agent
+    tab: product
+    title: Run AI agents on a gateway
+    question: How do I declare agents and have them run safely in sandboxes?
+    summary: >
+      The Extension API (AgentRuntime, AgentWorkspace, providers, inference
+      routes) is a declarative layer over OpenShell. HyperShell realizes it on the
+      gateway and keeps model credentials out of sandboxes.
+    sections:
+      - title: The agent model
+        summary: How Extension API kinds map onto OpenShell, and how workspaces get realized.
+        specs:
+          - platform/extension-api-openshell-api-mapping.spec.md
+          - platform/agent-workspace-gateway-api.spec.md
+          - platform/gateway-operator-workspaces.spec.md
+      - title: Secrets and models
+        summary: Binding secrets after placement, and credential-free access to cloud models.
+        specs:
+          - platform/agent-secret-late-binding.spec.md
+          - platform/openshell-inference-routing.spec.md
+      - title: Drive it from the CLI
+        summary: hsctl commands for Extension API kinds.
+        specs:
+          - platform/hsctl-extension-commands.spec.md
+
+  - id: observe
+    icon: observe
+    tab: product
+    title: See what is happening
+    question: Is it up, is it working, who uses it, and why did it break?
+    summary: >
+      Dashboards and metrics, grouped by the question you are trying to answer.
+    sections:
+      - title: Where to look (dashboards)
+        summary: The console homepage and the operational dashboard and its pages.
+        specs:
+          - web-console/homepage.spec.md
+          - web-console/operational-dashboard.spec.md
+          - platform/gateway-metrics-dashboard.spec.md
+      - title: Is the platform up?
+        summary: Reliability metrics, SLIs, the outside prober, and the reliability dashboard.
+        specs:
+          - platform/api-reliability-metrics.spec.md
+          - platform/service-level-indicators.spec.md
+          - platform/outside-prober.spec.md
+          - web-console/reliability-dashboard.spec.md
+      - title: Is provisioning working?
+        summary: Success/failure rates and how long provisioning takes.
+        specs:
+          - platform/gateway-provision-outcomes.spec.md
+          - platform/gateway-provision-time.spec.md
+          - web-console/provisioning-dashboard.spec.md
+      - title: Who uses it, and how much?
+        summary: Users, gateway counts, sandbox activity, versions in use, and cost.
+        specs:
+          - platform/registered-users.spec.md
+          - web-console/adoption-dashboard.spec.md
+          - web-console/usage-dashboard.spec.md
+          - web-console/cost-dashboard.spec.md
+          - platform/gateway-fleet-total-trend.spec.md
+          - platform/gateway-release-distribution.spec.md
+          - platform/gateway-managed-cluster-attribution.spec.md
+      - title: What are sandboxes doing?
+        summary: Active counts, trends, events, and sandboxes that need attention.
+        specs:
+          - platform/openshell-gateway-sandbox-count.spec.md
+          - platform/gateway-sandbox-active-trends.spec.md
+          - platform/gateway-sandbox-events.spec.md
+          - platform/gateway-sandbox-attention-status.spec.md
+      - title: Do clusters have room?
+        summary: CPU, memory, nodes, pods, hub utilization, and inventory counts.
+        specs:
+          - platform/cluster-cpu.spec.md
+          - platform/cluster-memory.spec.md
+          - platform/cluster-nodes.spec.md
+          - platform/cluster-pods.spec.md
+          - platform/hub-cluster-utilization-trends.spec.md
+          - platform/platform-inventory.spec.md
+      - title: Why did it break?
+        summary: Service telemetry, reconcile metrics, and tracing from a click to a reconcile.
+        specs:
+          - platform/api-server-observability.spec.md
+          - platform/control-plane-observability.spec.md
+          - platform/control-plane-reconciliation-metrics.spec.md
+          - platform/reconcile-trace-correlation.spec.md
+          - web-console/tracing.spec.md
+
+  - id: tools
+    icon: tools
+    tab: product
+    title: The front doors (console and CLI)
+    question: What do the web console and hsctl look like and how are they built?
+    summary: >
+      The surfaces people touch: the web console, the hsctl CLI and terminal UI,
+      and hsctl running inside the browser.
+    sections:
+      - title: Web console
+        summary: Console architecture and the gateway list/detail pages.
+        specs:
+          - web-console/architecture.spec.md
+          - web-console/gateway-list-detail.spec.md
+      - title: hsctl
+        summary: The terminal UI and the hsctl build that runs in the browser terminal.
+        specs:
+          - platform/hsctl-terminal-ui.spec.md
+          - platform/hsctl-browser-build.spec.md
+          - web-console/hsctl-browser-terminal.spec.md
+
+  - id: engineering
+    icon: build
+    tab: engineering
+    title: How we build HyperShell
+    question: What rules do we follow, and how does code get from a laptop to production?
+    summary: >
+      Team standards, local dev, testing, the path from PR to release, the agents
+      that do much of the work, and the internal fleet (Glass) dashboard.
+    sections:
+      - title: Rules everyone follows
+        summary: API, naming, cross-cutting, security, control-plane, and kind conformance standards.
+        specs:
+          - standards/platform/api-conventions.spec.md
+          - standards/platform/naming-multitenancy.spec.md
+          - standards/platform/cross-cutting.spec.md
+          - standards/security/security.spec.md
+          - standards/control-plane/conventions.spec.md
+          - standards/control-plane/reconciliation-contract.spec.md
+          - standards/sdlc/kind-conformance.spec.md
+      - title: UI rules
+        summary: PatternFly, accessibility, content, architecture, verification standards, and the approved pattern library.
+        specs:
+          - standards/ui/foundations.spec.md
+          - standards/ui/patternfly.spec.md
+          - standards/ui/accessibility.spec.md
+          - standards/ui/brand-color.spec.md
+          - standards/ui/content-localization.spec.md
+          - standards/ui/interaction.spec.md
+          - standards/ui/hexagonal-architecture.spec.md
+          - standards/ui/domain-observability.spec.md
+          - standards/ui/trust-performance.spec.md
+          - standards/ui/verification.spec.md
+          - web-console/patterns/
+      - title: Develop and test
+        summary: Local Kind and OpenShift dev, building OpenShell branches, and the e2e suites.
+        specs:
+          - platform/local-development.spec.md
+          - platform/openshift-development.spec.md
+          - platform/openshell-branch-build.spec.md
+          - platform/e2e-testing.spec.md
+          - platform/e2e-console-browser-testing.spec.md
+          - platform/e2e-feature-coverage.spec.md
+          - platform/e2e-run-log-visibility.spec.md
+          - platform/ephemeral-test-credentials.spec.md
+      - title: From PR to release
+        summary: PR environments, CI secrets, merge queue, Konflux conformance, and releases.
+        specs:
+          - platform/ephemeral-pr-environments.spec.md
+          - platform/ephemeral-ci-secrets.spec.md
+          - platform/mergify-parallel-merge-queue.spec.md
+          - platform/konflux-enterprise-contract-conformance.spec.md
+          - platform/hsctl-release.spec.md
+      - title: Agents that build HyperShell
+        summary: Agent images, local dispatch, telemetry, visibility, and Jira/GitHub label automation.
+        specs:
+          - platform/agent-runtime-images.spec.md
+          - platform/local-sdlc-dispatch.spec.md
+          - platform/sdlc-agent-runtime-telemetry.spec.md
+          - platform/agent-sdlc-visibility-dashboard.spec.md
+          - standards/sdlc/fullsend-lifecycle-label-hooks.spec.md
+          - standards/sdlc/jira-github-sync.spec.md
+      - title: Glass (fleet dashboard)
+        summary: The internal fleet map, delivery pipeline, and release bundle views.
+        specs:
+          - platform/fleet-dashboard-map-hub-spine-layout.spec.md
+          - platform/fleet-dashboard-capability-chips.spec.md
+          - platform/fleet-dashboard-sync-retry-visibility.spec.md
+          - platform/fleet-dashboard-delivery-pipeline.spec.md
+          - platform/fleet-dashboard-bundle-pr-repository-split.spec.md
+          - platform/glass-url-addressable-navigation.spec.md
+      - title: About the specs
+        summary: The spec index, ID registry and rules, and the spec viewer.
+        specs:
+          - index.spec.md
+          - ids.md
+          - id-rename-map.md
+          - standards/platform/spec-identifiers.spec.md
+          - platform/spec-viewer.spec.md

@@ -7,6 +7,11 @@ export const messages = defineMessages({
     description:
       "Button that returns from the references list to the conformance table.",
   },
+  browseTitle: {
+    id: "specViewer.guide.browse",
+    defaultMessage: "Browse",
+    description: "Masthead toggle for the full conformance table view.",
+  },
   catalogSummary: {
     id: "specViewer.catalog.summary",
     defaultMessage: "{files}, {specs}, {scenarios}",
@@ -264,6 +269,128 @@ export const messages = defineMessages({
     description:
       "Tooltip of an ID label; clicking it lists the files that mention the ID.",
   },
+  guideChapterCounts: {
+    id: "specViewer.guide.chapterCounts",
+    defaultMessage: "{sections, plural, one {# section} other {# sections}}",
+    description:
+      "Chapter card footer: number of sections; joined with the spec count.",
+  },
+  guideCountsJoin: {
+    id: "specViewer.guide.countsJoin",
+    defaultMessage: "{sections} · {specs}",
+    description: "Chapter card footer joining the section and spec counts.",
+  },
+  guideCrumbTab: {
+    id: "specViewer.guide.crumbTab",
+    defaultMessage: "Guide: {tab}",
+    description: "Breadcrumb back to a Guide tab; {tab} is the tab title.",
+  },
+  guideFolderFiles: {
+    id: "specViewer.guide.folderFiles",
+    defaultMessage: "{count, plural, one {# file} other {# files}}",
+    description: "Label on a map entry that is a whole folder.",
+  },
+  guideMapErrorBody: {
+    id: "specViewer.guide.mapErrorBody",
+    defaultMessage: "Browse still shows every spec.",
+    description: "Alert body when the Guide map fails.",
+  },
+  guideMapErrorTitle: {
+    id: "specViewer.guide.mapErrorTitle",
+    defaultMessage: "The Guide map could not be loaded",
+    description: "Alert title when specs/map.yaml fails to load or parse.",
+  },
+  guideMissingTitle: {
+    id: "specViewer.guide.missingTitle",
+    defaultMessage:
+      "{count, plural, one {# map entry points} other {# map entries point}} at no spec file",
+    description: "Warning for map entries without a file.",
+  },
+  guideNext: {
+    id: "specViewer.guide.next",
+    defaultMessage: "{title} →",
+    description: "Link to the next section in a chapter.",
+  },
+  guideNoPurpose: {
+    id: "specViewer.guide.noPurpose",
+    defaultMessage: "This spec has no purpose paragraph yet.",
+    description: "Shown when a spec has no Purpose paragraph.",
+  },
+  guideNoStatus: {
+    id: "specViewer.guide.noStatus",
+    defaultMessage: "No status",
+    description: "Label for a spec with no Status line.",
+  },
+  guideNotFound: {
+    id: "specViewer.guide.notFound",
+    defaultMessage:
+      "This file is listed in the map but does not exist on this branch.",
+    description: "Shown for a map entry with no file.",
+  },
+  guideOpenSpec: {
+    id: "specViewer.guide.openSpec",
+    defaultMessage: "Read spec",
+    description: "Button that opens the spec document.",
+  },
+  guidePageTitle: {
+    id: "specViewer.guide.pageTitle",
+    defaultMessage: "{product} specs",
+    description: "Guide home page heading; {product} is the map title.",
+  },
+  guidePictureTitle: {
+    id: "specViewer.guide.picture",
+    defaultMessage: "How it fits together",
+    description: "Heading of the architecture picture card.",
+  },
+  guidePrevious: {
+    id: "specViewer.guide.previous",
+    defaultMessage: "← {title}",
+    description: "Link to the previous section in a chapter.",
+  },
+  guideSpecCount: {
+    id: "specViewer.guide.specCount",
+    defaultMessage: "{specs, plural, one {# spec} other {# specs}}",
+    description: "Number of spec files in a section or chapter.",
+  },
+  guideStale: {
+    id: "specViewer.guide.stale",
+    defaultMessage: "May be out of date",
+    description:
+      "Label on a spec whose file changed after its Guide summary was written.",
+  },
+  guideStaleHelp: {
+    id: "specViewer.guide.staleHelp",
+    defaultMessage:
+      "The spec changed after this summary and these rules were written. Read the spec for the current rules.",
+    description: "Tooltip explaining the out-of-date label.",
+  },
+  guideTabsLabel: {
+    id: "specViewer.guide.tabs",
+    defaultMessage: "Spec areas",
+    description: "Accessible name of the Guide tabs.",
+  },
+  guideTitle: {
+    id: "specViewer.guide.title",
+    defaultMessage: "Guide",
+    description:
+      "Masthead toggle and breadcrumb root for the map-based Guide view.",
+  },
+  guideUnplacedHide: {
+    id: "specViewer.guide.unplacedHide",
+    defaultMessage: "Hide files",
+    description: "Collapses the list of unplaced spec files.",
+  },
+  guideUnplacedShow: {
+    id: "specViewer.guide.unplacedShow",
+    defaultMessage: "Show files",
+    description: "Expands the list of unplaced spec files.",
+  },
+  guideUnplacedTitle: {
+    id: "specViewer.guide.unplacedTitle",
+    defaultMessage:
+      "{count, plural, one {# spec is} other {# specs are}} not placed in the map yet",
+    description: "Warning when spec files are missing from map.yaml.",
+  },
   issueMalformedScenarios: {
     id: "specViewer.conformance.issue.malformedScenarios",
     defaultMessage: "malformed scenarios",
@@ -513,5 +640,10 @@ export const messages = defineMessages({
     defaultMessage: "Verified by {method}",
     description:
       "Label of a requirement proven without tests, such as by inspection.",
+  },
+  viewToggleLabel: {
+    id: "specViewer.guide.viewToggle",
+    defaultMessage: "View",
+    description: "Accessible name of the Guide/Browse toggle.",
   },
 });

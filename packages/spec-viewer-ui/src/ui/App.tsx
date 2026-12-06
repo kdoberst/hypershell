@@ -20,6 +20,8 @@ import {
   Page,
   SearchInput,
   Spinner,
+  ToggleGroup,
+  ToggleGroupItem,
 } from "@patternfly/react-core";
 import {
   CheckCircleIcon,
@@ -49,11 +51,12 @@ import {
   searchSpecs,
 } from "../domain/search";
 import { diffCatalogs, isEmptyDiff } from "../domain/spec-diff";
-import type { SpecCatalog } from "../domain/spec-document";
+import { fileEntryId, type SpecCatalog } from "../domain/spec-document";
 import { messages } from "../messages";
 import { ConformancePanel } from "./ConformancePanel";
 import { DiffPanel } from "./DiffPanel";
 import { DiffView } from "./DiffView";
+import { GUIDE_HOME, GuideView, type GuideLocation } from "./GuideView";
 import { nodeTitle } from "./NodeText";
 import type { RefName } from "../application/ports";
 import { usePorts } from "./ports-context";
@@ -66,6 +69,7 @@ import { usePins } from "./use-pins";
 import { useSelection } from "./use-selection";
 import { usePanelWidth } from "./use-panel-width";
 import { useCatalogOf, useSpecCatalog } from "./use-spec-catalog";
+import { useSpecMap } from "./use-spec-map";
 import { useTheme, type Theme } from "./use-theme";
 
 /**
@@ -105,6 +109,44 @@ function writeParamToUrl(name: string, value: RefName | null): void {
   if (value === null || value === "") url.searchParams.delete(name);
   else url.searchParams.set(name, value);
   window.history.replaceState(window.history.state, "", url);
+}
+
+type View = "guide" | "browse";
+const VIEW_PARAM = "view";
+const TAB_PARAM = "tab";
+const CHAPTER_PARAM = "chapter";
+const SECTION_PARAM = "section";
+
+/** Guide unless the URL asks for Browse or links to a spec item (`#id`). */
+function readViewFromUrl(defaultView: View): View {
+  const value = new URLSearchParams(window.location.search).get(VIEW_PARAM);
+  if (value === "browse" || value === "guide") return value;
+  return window.location.hash.length > 1 ? "browse" : defaultView;
+}
+
+function readGuideFromUrl(): GuideLocation {
+  const params = new URLSearchParams(window.location.search);
+  const section = Number.parseInt(params.get(SECTION_PARAM) ?? "", 10);
+  return {
+    tab: params.get(TAB_PARAM) ?? undefined,
+    chapter: params.get(CHAPTER_PARAM) ?? undefined,
+    section: Number.isNaN(section) ? undefined : section,
+  };
+}
+
+/** Pushes the view and Guide position, so Back walks up the Guide. */
+function pushGuideToUrl(view: View, location: GuideLocation): void {
+  const url = new URL(window.location.href);
+  url.searchParams.set(VIEW_PARAM, view);
+  const set = (name: string, value: string | number | undefined) => {
+    if (value === undefined || view === "browse") url.searchParams.delete(name);
+    else url.searchParams.set(name, String(value));
+  };
+  set(TAB_PARAM, location.tab);
+  set(CHAPTER_PARAM, location.chapter);
+  set(SECTION_PARAM, location.section);
+  if (view === "guide") url.hash = "";
+  window.history.pushState(window.history.state, "", url);
 }
 
 /** Search terms to mark; none in diff mode, where search is off. */
@@ -154,13 +196,19 @@ function useSpecSearch(catalog: SpecCatalog | undefined, query: string) {
   return { searchedQuery, hits, hitsById, terms, fileCount };
 }
 
-export function App() {
+interface AppProps {
+  /** The view when the URL names none; the Guide unless overridden. */
+  defaultView?: View;
+}
+
+export function App({ defaultView = "guide" }: AppProps) {
   const [ref, setRef] = useState<RefName>(readRefFromUrl);
   const [compare, setCompare] = useState<RefName | null>(readCompareFromUrl);
   return (
     <RefProvider value={ref}>
       <SpecViewer
         compareRef={compare}
+        defaultView={defaultView}
         onCompareChange={(next) => {
           writeParamToUrl(COMPARE_PARAM, next);
           setCompare(next);
@@ -176,6 +224,7 @@ export function App() {
 }
 
 interface SpecViewerProps {
+  defaultView: View;
   specRef: RefName;
   onRefChange: (ref: RefName) => void;
   /** The branch compared against; null when diff mode is off. */
@@ -184,6 +233,7 @@ interface SpecViewerProps {
 }
 
 function SpecViewer({
+  defaultView,
   specRef,
   onRefChange,
   compareRef,
@@ -219,6 +269,28 @@ function SpecViewer({
     ? diff?.byKey.get(diffSelection.key)
     : undefined;
   const [query, setQuery] = useState("");
+  const [view, setView] = useState<View>(() => readViewFromUrl(defaultView));
+  const [guide, setGuide] = useState<GuideLocation>(readGuideFromUrl);
+  const specMapQuery = useSpecMap(view === "guide");
+  useEffect(() => {
+    const onPopState = () => {
+      setView(readViewFromUrl(defaultView));
+      setGuide(readGuideFromUrl());
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, [defaultView]);
+  const navigateGuide = (next: GuideLocation) => {
+    pushGuideToUrl("guide", next);
+    setView("guide");
+    setGuide(next);
+  };
+  const showBrowse = () => {
+    pushGuideToUrl("browse", GUIDE_HOME);
+    setView("browse");
+  };
   // The conformance table is wide, so its width is stored on its own.
   const [listWidth, setListWidth] = usePanelWidth("conformance");
   const [starredOnly, setStarredOnly] = useState(false);
@@ -257,6 +329,11 @@ function SpecViewer({
     setDiffSelection(null);
     select(nodeId);
     showDocument();
+  };
+  const openFromGuide = (nodeId: string) => {
+    showBrowse();
+    selectNode(nodeId);
+    setLayout("document");
   };
   const selectDiffEntry = (key: string) => {
     setSource(null);
@@ -358,6 +435,25 @@ function SpecViewer({
           className="sv-masthead__bar"
           gap={{ default: "gapLg" }}
         >
+          <ToggleGroup
+            aria-label={intl.formatMessage(messages.viewToggleLabel)}
+            isCompact
+          >
+            <ToggleGroupItem
+              buttonId="sv-view-guide"
+              isSelected={view === "guide"}
+              onChange={() => {
+                navigateGuide(guide);
+              }}
+              text={intl.formatMessage(messages.guideTitle)}
+            />
+            <ToggleGroupItem
+              buttonId="sv-view-browse"
+              isSelected={view === "browse"}
+              onChange={showBrowse}
+              text={intl.formatMessage(messages.browseTitle)}
+            />
+          </ToggleGroup>
           <RefPicker
             comparing={compareRef}
             onChange={(next) => {
@@ -396,6 +492,8 @@ function SpecViewer({
               isDisabled={diffMode}
               onChange={(_event, value) => {
                 setQuery(value);
+                // Search filters the Browse table.
+                if (view === "guide") showBrowse();
                 // A search lands on the table it filters.
                 setReferencesOf(null);
               }}
@@ -421,10 +519,14 @@ function SpecViewer({
               />
             </Tooltip>
           </Flex>
-          <span className="sv-summary">{summary}</span>
+          {view === "browse" ? (
+            <span className="sv-summary">{summary}</span>
+          ) : null}
           <FlexItem align={{ default: "alignRight" }}>
             <Flex gap={{ default: "gapXs" }}>
-              <LayoutButtons layout={layout} onChange={setLayout} />
+              {view === "browse" ? (
+                <LayoutButtons layout={layout} onChange={setLayout} />
+              ) : null}
               <ThemeButton onToggle={theme.toggle} theme={theme.theme} />
             </Flex>
           </FlexItem>
@@ -450,6 +552,46 @@ function SpecViewer({
         {catalogQuery.error.message}
       </Alert>
     );
+  } else if (view === "guide" && !diffMode) {
+    if (specMapQuery.isPending) {
+      content = (
+        <Bullseye>
+          <Spinner aria-label={intl.formatMessage(messages.loading)} />
+        </Bullseye>
+      );
+    } else if (specMapQuery.isError) {
+      content = (
+        <div className="sv-guide">
+          <Alert
+            actionLinks={
+              <Button isInline onClick={showBrowse} variant="link">
+                {intl.formatMessage(messages.browseTitle)}
+              </Button>
+            }
+            isInline
+            title={intl.formatMessage(messages.guideMapErrorTitle)}
+            variant="warning"
+          >
+            <p>{specMapQuery.error.message}</p>
+            <p>{intl.formatMessage(messages.guideMapErrorBody)}</p>
+          </Alert>
+        </div>
+      );
+    } else {
+      content = (
+        <div className="sv-guide">
+          <GuideView
+            catalog={catalogQuery.data}
+            location={guide}
+            map={specMapQuery.data}
+            onNavigate={navigateGuide}
+            onOpenSpec={(file) => {
+              openFromGuide(fileEntryId(file));
+            }}
+          />
+        </div>
+      );
+    }
   } else if (diffMode && compareQuery.isPending) {
     content = (
       <Bullseye>

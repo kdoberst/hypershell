@@ -52,10 +52,18 @@ export interface SyntaxHighlighterPort {
   highlight(code: string, language: SourceLanguage): Promise<SourceHighlight>;
 }
 
+export interface SpecMapPort {
+  /** The parsed specs/map.yaml of `ref`, not yet checked. */
+  loadMap(ref: RefName): Promise<unknown>;
+  /** Git blob id (`git hash-object`) of a file under specs/ in `ref`. */
+  fileVersion(ref: RefName, specPath: string): Promise<string>;
+}
+
 export interface SpecViewerPorts {
   specs: SpecSourcePort;
   markdown: MarkdownPort;
   pins: PinStorePort;
   repository: RepositoryPort;
   highlighter: SyntaxHighlighterPort;
+  specMap: SpecMapPort;
 }

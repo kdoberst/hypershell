@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 import { IntlProvider } from "react-intl";
 
 import { httpRepository } from "./adapters/http-repository";
+import { createHttpSpecMap } from "./adapters/http-spec-map";
 import { httpSpecSource } from "./adapters/http-spec-source";
 import { createLocalPinStore } from "./adapters/local-pin-store";
 import { markedMarkdown } from "./adapters/marked-markdown";
@@ -30,6 +31,7 @@ const ports: SpecViewerPorts = {
   pins: createLocalPinStore(window.localStorage),
   repository: httpRepository,
   highlighter: shikiHighlighter,
+  specMap: createHttpSpecMap(httpRepository),
 };
 
 const root = document.getElementById("root");
