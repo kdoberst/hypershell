@@ -41,6 +41,7 @@ export type MockupNavigationSection =
   | "gateways"
   | "gateway-compare"
   | "dashboard"
+  | "platform-service-accounts"
   | "platform-policies";
 
 const primaryNavigation = [
@@ -133,28 +134,47 @@ export function MockupShell({
   breadcrumb,
   children,
   showAdministration = false,
+  showPlatformServiceAccounts = false,
 }: {
   activeSection?: MockupNavigationSection;
   breadcrumb?: React.ReactNode;
   children: React.ReactNode;
   /** Render the Administration group; only for platform-policy:admin holders. */
   showAdministration?: boolean;
+  /** Render Platform service accounts; only for gateway:creator or platform:admin holders. */
+  showPlatformServiceAccounts?: boolean;
 }) {
   const sidebar = (
     <PageSidebar>
       <PageSidebarBody>
         <Nav aria-label="Primary navigation">
           <NavList>
-            {primaryNavigation.map(({ href, label, section }) => (
-              <NavItem
-                component="a"
-                href={href}
-                isActive={section === activeSection}
-                key={section}
-              >
-                {label}
-              </NavItem>
-            ))}
+            {primaryNavigation.flatMap(({ href, label, section }) => {
+              const item = (
+                <NavItem
+                  component="a"
+                  href={href}
+                  isActive={section === activeSection}
+                  key={section}
+                >
+                  {label}
+                </NavItem>
+              );
+              return section === "gateway-compare" &&
+                showPlatformServiceAccounts
+                ? [
+                    item,
+                    <NavItem
+                      component="a"
+                      href="/platform-service-accounts"
+                      isActive={activeSection === "platform-service-accounts"}
+                      key="platform-service-accounts"
+                    >
+                      Platform service accounts
+                    </NavItem>,
+                  ]
+                : [item];
+            })}
           </NavList>
           {showAdministration ? (
             <NavGroup title="Administration">

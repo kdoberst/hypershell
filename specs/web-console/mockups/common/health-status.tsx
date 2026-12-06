@@ -19,6 +19,37 @@ export type HealthStatusAppearance =
   | "unknown"
   | "warning";
 
+/*
+ * Bounded domain-status mapping from icon-status-tokens.md. `disabled` is a
+ * proposed addition (platform service accounts): a reversible stop that shows
+ * the inactive treatment, never success or unknown.
+ */
+const statusAppearance: Record<string, HealthStatusAppearance> = {
+  active: "success",
+  available: "success",
+  healthy: "success",
+  ready: "success",
+  running: "success",
+  succeeded: "success",
+  degraded: "warning",
+  warning: "warning",
+  error: "danger",
+  failed: "danger",
+  pending: "pending",
+  provisioning: "progress",
+  reconciling: "progress",
+  revoking: "progress",
+  deleting: "progress",
+  updating: "progress",
+  expired: "inactive",
+  revoked: "inactive",
+  disabled: "inactive",
+};
+
+export function appearanceForStatus(status: string): HealthStatusAppearance {
+  return statusAppearance[status.toLowerCase()] ?? "unknown";
+}
+
 export function HealthStatus({
   appearance = "success",
   label = "Healthy",
