@@ -34,8 +34,9 @@ export async function readSpecFiles(root: string): Promise<SpecFilePayload[]> {
 
 export function isSpecFile(root: string, file: string): boolean {
   const relative = path.relative(root, file);
+  // map.yaml is the Guide's navigation map; a change to it reloads the page too.
   return (
-    file.endsWith(".md") &&
+    (file.endsWith(".md") || file.endsWith(".yaml")) &&
     !relative.startsWith("..") &&
     !path.isAbsolute(relative)
   );

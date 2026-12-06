@@ -8,6 +8,7 @@ import { useSpecRef } from "./ref-context";
 
 const CATALOG_KEY = ["spec-catalog"] as const;
 export const TRACEABILITY_KEY = ["traceability"] as const;
+export const SPEC_MAP_KEY = ["spec-map"] as const;
 
 /**
  * Loads and parses the specs of the current branch; reloads when a spec file
@@ -23,6 +24,7 @@ export function useSpecCatalog() {
       specs.subscribe(() => {
         void queryClient.invalidateQueries({ queryKey: CATALOG_KEY });
         void queryClient.invalidateQueries({ queryKey: TRACEABILITY_KEY });
+        void queryClient.invalidateQueries({ queryKey: SPEC_MAP_KEY });
       }),
     [specs, queryClient],
   );

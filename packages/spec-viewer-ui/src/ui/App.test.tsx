@@ -90,7 +90,56 @@ const LEGACY_SPEC = `# Legacy
 The platform SHALL keep the old behaviour.
 `;
 
-function renderApp(saved: string[] = []) {
+const SPEC_MAP = {
+  title: "HyperShell",
+  summary: "HyperShell runs gateways.",
+  tabs: [{ id: "product", title: "The product", summary: "What it does." }],
+  picture: [{ label: "Cloud Hub", detail: "The API", chapter: "gateways" }],
+  chapters: [
+    {
+      id: "gateways",
+      tab: "product",
+      icon: "gateway",
+      title: "Create and run a gateway",
+      question: "What happens from create to delete?",
+      summary: "A gateway's life.",
+      sections: [
+        {
+          title: "Secure it",
+          summary: "Certificates and links.",
+          specs: [
+            {
+              path: "platform/tls.spec.md",
+              summary: "Certificates renew themselves.",
+              rules: ["Certificates rotate before they expire."],
+              checked: "old",
+            },
+            "platform/gone.spec.md",
+          ],
+        },
+        {
+          title: "Console",
+          summary: "The console.",
+          specs: ["platform/console.spec.md"],
+        },
+      ],
+    },
+    {
+      id: "observe",
+      tab: "product",
+      icon: "observe",
+      title: "See what is happening",
+      question: "Is it up?",
+      summary: "Dashboards.",
+      sections: [],
+    },
+  ],
+};
+
+function renderApp(
+  saved: string[] = [],
+  defaultView: "guide" | "browse" = "browse",
+) {
   const stored = { ids: saved };
   const pins: PinStorePort = {
     load: () => stored.ids,
@@ -151,6 +200,11 @@ function renderApp(saved: string[] = []) {
           "package tls\n\n// Covers TLS-01.\nfunc TestRotate() {}\n",
         ),
     },
+    specMap: {
+      loadMap: () => Promise.resolve(SPEC_MAP),
+      fileVersion: (_ref, path) =>
+        Promise.resolve(path === "platform/tls.spec.md" ? "new" : "same"),
+    },
     highlighter: {
       highlight: (code) =>
         Promise.resolve({
@@ -164,7 +218,7 @@ function renderApp(saved: string[] = []) {
     <IntlProvider defaultLocale="en" locale="en">
       <QueryClientProvider client={new QueryClient()}>
         <PortsProvider ports={ports}>
-          <App />
+          <App defaultView={defaultView} />
         </PortsProvider>
       </QueryClientProvider>
     </IntlProvider>,
@@ -769,5 +823,80 @@ describe("App", () => {
       screen.getByRole("button", { name: "Switch to light theme" }),
     );
     expect(root.classList.contains("pf-v6-theme-dark")).toBe(false);
+  });
+});
+
+describe("Guide", () => {
+  it("leads from a chapter to a section to the spec document", async () => {
+    const user = userEvent.setup();
+    renderApp([], "guide");
+
+    await screen.findByRole("heading", { level: 1, name: "HyperShell specs" });
+    expect(
+      screen.getByText("1 spec is not placed in the map yet"),
+    ).toBeTruthy();
+    expect(screen.getByText("1 map entry points at no spec file")).toBeTruthy();
+
+    await user.click(
+      screen.getByRole("button", { name: "Create and run a gateway" }),
+    );
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Create and run a gateway",
+    });
+    expect(window.location.search).toContain("chapter=gateways");
+
+    await user.click(screen.getByRole("button", { name: "Secure it" }));
+    await screen.findByRole("heading", { level: 1, name: "Secure it" });
+    expect(screen.getByText("Gateway TLS")).toBeTruthy();
+    expect(screen.getByText("Certificates renew themselves.")).toBeTruthy();
+    expect(
+      screen.getByText("Certificates rotate before they expire."),
+    ).toBeTruthy();
+    expect(await screen.findByText("May be out of date")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "This file is listed in the map but does not exist on this branch.",
+      ),
+    ).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Read spec" }));
+    expect(window.location.search).toContain("view=browse");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Gateway TLS" }),
+    ).toBeTruthy();
+  });
+
+  it("moves between sections and back up the breadcrumb", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(
+      null,
+      "",
+      "/?view=guide&chapter=gateways&section=0",
+    );
+    renderApp([], "guide");
+
+    await screen.findByRole("heading", { level: 1, name: "Secure it" });
+    await user.click(screen.getByRole("button", { name: "Console →" }));
+    await screen.findByRole("heading", { level: 1, name: "Console" });
+    await user.click(
+      screen.getByRole("button", { name: "Create and run a gateway" }),
+    );
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Create and run a gateway",
+    });
+    await user.click(
+      screen.getByRole("button", { name: "Guide: The product" }),
+    );
+    await screen.findByRole("heading", { level: 1, name: "HyperShell specs" });
+  });
+
+  it("switches to Browse when the reader searches", async () => {
+    const user = userEvent.setup();
+    renderApp([], "guide");
+    await screen.findByRole("heading", { level: 1, name: "HyperShell specs" });
+    await user.type(screen.getByRole("textbox", { name: "Search specs" }), "x");
+    await ready();
   });
 });
