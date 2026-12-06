@@ -6,6 +6,7 @@ import {
   Dropdown,
   Flex,
   FlexItem,
+  Label,
   DropdownItem,
   DropdownList,
   EmptyState,
@@ -32,12 +33,15 @@ import {
   Tooltip,
 } from "@patternfly/react-core";
 import { EllipsisVIcon } from "@patternfly/react-icons";
+
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { useId, useState } from "react";
 import { IntlProvider } from "react-intl";
 
 import { ProvisionGatewayButton } from "../common/provision-gateway-button";
 import { MockupShell } from "../shell/mockup-template";
+import { storyLinkProps } from "../common/story-links";
+import { psaStories } from "../platform-service-accounts/platform-service-accounts.fixtures";
 import {
   GatewayBulkSelectControl,
   GatewayConnectionCommandModal,
@@ -53,6 +57,8 @@ export type GatewayBulkScenario =
 
 type Gateway = GatewayConnection & {
   created: string;
+  /** Set when a platform service account created the gateway (#1253). */
+  createdByServiceAccount?: boolean;
 };
 
 const gateways: Gateway[] = [
@@ -80,7 +86,8 @@ const gateways: Gateway[] = [
     clusterType: "AWS VPN",
     consoleUrl: "https://console.prod.example.com",
     created: "Oct 28, 2026, 4:12 PM",
-    createdBy: "alex-operator",
+    createdBy: "fleet-bot",
+    createdByServiceAccount: true,
     endpoint: "https://gw-openshell-4lelb22e872df3c5.gw.localhost:443",
     gatewayVersion: "1.8.0",
     id: "research-gateway",
@@ -480,7 +487,28 @@ function LoadedGatewayList({
               <Td dataLabel="Created">{gateway.created}</Td>
               {isPlatformAdmin ? (
                 <Td dataLabel="Created by">
-                  {gateway.createdBy ?? "Not available"}
+                  {gateway.createdByServiceAccount ? (
+                    <Flex
+                      alignItems={{ default: "alignItemsCenter" }}
+                      spaceItems={{ default: "spaceItemsSm" }}
+                    >
+                      <FlexItem>
+                        <Button
+                          component="a"
+                          isInline
+                          variant="link"
+                          {...storyLinkProps(psaStories.details)}
+                        >
+                          {gateway.createdBy}
+                        </Button>
+                      </FlexItem>
+                      <FlexItem>
+                        <Label isCompact>Service account</Label>
+                      </FlexItem>
+                    </Flex>
+                  ) : (
+                    (gateway.createdBy ?? "Not available")
+                  )}
                 </Td>
               ) : null}
               <Td isActionCell modifier="fitContent">

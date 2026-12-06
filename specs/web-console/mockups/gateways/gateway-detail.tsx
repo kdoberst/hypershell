@@ -41,7 +41,6 @@ import {
   ModalVariant,
   PageSection,
   Pagination,
-  Radio,
   SearchInput,
   Select,
   SelectList,
@@ -53,8 +52,6 @@ import {
   TabTitleText,
   TextArea,
   TextInput,
-  TextInputGroup,
-  TextInputGroupMain,
   Title,
   Toolbar,
   ToolbarContent,
@@ -76,7 +73,6 @@ import {
   CodeIcon,
   EllipsisVIcon,
   ExternalLinkAltIcon,
-  SearchIcon,
   SyncAltIcon,
 } from "@patternfly/react-icons";
 import { useState } from "react";
@@ -93,6 +89,13 @@ import {
   type GatewayConnection,
 } from "./gateway-mockup-support";
 import { GatewayPoliciesTab } from "./gateway-policies-tab";
+import { GrantAccessDialog } from "./gateway-grant-access";
+import { storyLinkProps } from "../common/story-links";
+import {
+  fleetBot,
+  otherTeamsAccounts,
+  psaStories,
+} from "../platform-service-accounts/platform-service-accounts.fixtures";
 import type { PolicyEnforcementMode } from "../common/policy-rules";
 import styles from "./gateway-detail.module.css";
 
@@ -103,6 +106,11 @@ export type GatewayDetailModal =
   | "rename-gateway"
   | "delete-gateway"
   | "add-users"
+  | "grant-service-account"
+  | "grant-service-account-selected"
+  | "grant-service-account-pasted"
+  | "grant-service-account-not-found"
+  | "remove-service-account-access"
   | "workspace-access"
   | "change-own-role"
   | "remove-access"
@@ -112,13 +120,32 @@ export type GatewayDetailModal =
   | "revoke-service-account"
   | "delete-service-account";
 
+export type AccessTypeFilter = "all" | "people" | "service-accounts";
+
 export type GatewayDetailAttention =
   | "gateway-health"
   | "sandbox-expiring"
   | "sandbox-idle"
   | "service-account-expiring";
 
-const accessGrants = [
+const securityScanner = otherTeamsAccounts.find(
+  ({ name }) => name === "security-scanner",
+);
+
+type AccessGrant = {
+  grantedAt: string;
+  name: string;
+  role: "Owner" | "Admin" | "User";
+  subject: string;
+  username: string;
+  workspaces: string[];
+  /** Set for platform service accounts. Shown in place of the username. */
+  serviceAccountClientId?: string;
+  /** Platform service accounts the caller owns link to their detail page. */
+  isOwnedServiceAccount?: boolean;
+};
+
+const accessGrants: AccessGrant[] = [
   {
     grantedAt: "Oct 12, 2026, 2:15 PM",
     name: "Kim Developer",
@@ -142,6 +169,25 @@ const accessGrants = [
     subject: "22222222-3333-4444-5555-666666666666",
     username: "jordan-automation",
     workspaces: ["default", "billing"],
+  },
+  {
+    grantedAt: "Nov 04, 2026, 10:20 AM",
+    isOwnedServiceAccount: true,
+    name: fleetBot.name,
+    role: "Admin",
+    serviceAccountClientId: fleetBot.clientId,
+    subject: "5a1c9e20-7b3d-4f6a-9c21-0d4e8b7f3a10",
+    username: `service-account-${fleetBot.clientId}`,
+    workspaces: [],
+  },
+  {
+    grantedAt: "Nov 12, 2026, 3:05 PM",
+    name: securityScanner?.name ?? "security-scanner",
+    role: "User",
+    serviceAccountClientId: securityScanner?.clientId,
+    subject: "8d2f4b61-1e9a-4c37-b5d8-6a0f2c9e7b45",
+    username: `service-account-${securityScanner?.clientId ?? "hs-psa-unknown"}`,
+    workspaces: ["default"],
   },
 ];
 
@@ -669,8 +715,7 @@ function ProductionConnectionTab({
           </CardHeader>
           <CardBody>
             <Content component="p">
-              Use a service account when a CI/CD pipeline or bot needs access
-              without a personal user account.
+              CI/CD pipelines and bots should use gateway service accounts.
             </Content>
             <Button
               onClick={() => {
@@ -678,7 +723,7 @@ function ProductionConnectionTab({
               }}
               variant="link"
             >
-              Manage service accounts
+              View gateway service accounts
             </Button>
           </CardBody>
         </Card>
@@ -708,54 +753,61 @@ function MockPagination({
   );
 }
 
+const accessTypeLabels: Record<AccessTypeFilter, string> = {
+  all: "All types",
+  people: "People",
+  "service-accounts": "Platform service accounts",
+};
+
 function AccessTab({
+  accessTypeFilter: initialAccessTypeFilter = "all",
   isProvisioning = false,
-  onOpenServiceAccounts,
+  onOpenModal,
   onOpenWorkspaceAccess,
   workspaceFilter: initialWorkspaceFilter = "all",
 }: {
+  accessTypeFilter?: AccessTypeFilter;
   isProvisioning?: boolean;
-  onOpenServiceAccounts: () => void;
+  onOpenModal: (modal: GatewayDetailModal) => void;
   onOpenWorkspaceAccess: (username: string) => void;
   workspaceFilter?: string;
 }) {
-  const [sortColumn, setSortColumn] = useState("grantedAt");
-  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+  const [accessTypeFilter, setAccessTypeFilter] = useState(
+    initialAccessTypeFilter,
+  );
+  const [isAccessTypeFilterOpen, setIsAccessTypeFilterOpen] = useState(false);
   const [workspaceFilter, setWorkspaceFilter] = useState(
     initialWorkspaceFilter,
   );
   const [isWorkspaceFilterOpen, setIsWorkspaceFilterOpen] = useState(false);
-  const columns = ["name", "username", "role", "grantedAt"];
-  const activeSortIndex = Math.max(0, columns.indexOf(sortColumn));
-  const visibleAccessGrants =
-    workspaceFilter === "all"
-      ? accessGrants
-      : accessGrants.filter(
-          (grant) =>
-            grant.role !== "User" || grant.workspaces.includes(workspaceFilter),
-        );
-  const getSortParams = (columnIndex: number) => ({
-    columnIndex,
-    onSort: (_event: unknown, _index: number, direction: "asc" | "desc") => {
-      setSortColumn(columns[columnIndex] ?? "grantedAt");
-      setSortDirection(direction);
-    },
-    sortBy: {
-      direction: sortDirection,
-      index: activeSortIndex,
-    },
-  });
-
+  const visibleAccessGrants = accessGrants
+    .filter(
+      (grant) =>
+        workspaceFilter === "all" ||
+        grant.role !== "User" ||
+        grant.workspaces.includes(workspaceFilter),
+    )
+    .filter((grant) =>
+      accessTypeFilter === "all"
+        ? true
+        : accessTypeFilter === "service-accounts"
+          ? Boolean(grant.serviceAccountClientId)
+          : !grant.serviceAccountClientId,
+    );
   return (
     <Stack hasGutter>
       <StackItem>
-        <Flex justifyContent={{ default: "justifyContentSpaceBetween" }}>
-          <FlexItem>
+        <Flex
+          flexWrap={{ default: "nowrap" }}
+          justifyContent={{ default: "justifyContentSpaceBetween" }}
+        >
+          <FlexItem flex={{ default: "flex_1" }}>
             <Title headingLevel="h2" size="xl">
-              User access
+              Gateway access
             </Title>
             <Content component="p">
-              Manage which people can access this gateway and at what role.
+              Manage which people and platform service accounts can access this
+              gateway and at what gateway role.
             </Content>
           </FlexItem>
           <FlexItem>
@@ -782,10 +834,42 @@ function AccessTab({
             <ToolbarGroup variant="filter-group">
               <ToolbarItem>
                 <SearchInput
-                  aria-label="Filter by name or user ID"
+                  aria-label="Find people or service accounts..."
                   className={styles.accessFilter}
-                  placeholder="Filter by name or user ID"
+                  placeholder="Find people or service accounts..."
                 />
+              </ToolbarItem>
+              <ToolbarItem>
+                <Select
+                  isOpen={isAccessTypeFilterOpen}
+                  onOpenChange={setIsAccessTypeFilterOpen}
+                  onSelect={(_event, selected) => {
+                    setAccessTypeFilter(selected as AccessTypeFilter);
+                    setIsAccessTypeFilterOpen(false);
+                  }}
+                  selected={accessTypeFilter}
+                  toggle={(toggleRef) => (
+                    <MenuToggle
+                      isExpanded={isAccessTypeFilterOpen}
+                      onClick={() => {
+                        setIsAccessTypeFilterOpen((isOpen) => !isOpen);
+                      }}
+                      ref={toggleRef}
+                    >
+                      {accessTypeLabels[accessTypeFilter]}
+                    </MenuToggle>
+                  )}
+                >
+                  <SelectList>
+                    {(Object.keys(accessTypeLabels) as AccessTypeFilter[]).map(
+                      (type) => (
+                        <SelectOption key={type} value={type}>
+                          {accessTypeLabels[type]}
+                        </SelectOption>
+                      ),
+                    )}
+                  </SelectList>
+                </Select>
               </ToolbarItem>
               <ToolbarItem>
                 <Select
@@ -837,7 +921,12 @@ function AccessTab({
             </ToolbarGroup>
             <ToolbarGroup variant="action-group">
               <ToolbarItem>
-                <Button variant="primary">Add user</Button>
+                <Button
+                  onClick={() => onOpenModal("add-users")}
+                  variant="primary"
+                >
+                  Grant access
+                </Button>
               </ToolbarItem>
             </ToolbarGroup>
             <ToolbarItem variant="pagination">
@@ -853,15 +942,9 @@ function AccessTab({
         <Table aria-label="Gateway access" variant="compact">
           <Thead>
             <Tr>
-              <Th sort={getSortParams(0)} width={35}>
-                Name
-              </Th>
-              <Th sort={getSortParams(1)} width={25}>
-                User ID
-              </Th>
-              <Th sort={getSortParams(2)} width={25}>
-                Gateway role
-              </Th>
+              <Th width={35}>Name</Th>
+              <Th width={25}>User ID</Th>
+              <Th width={25}>Gateway role</Th>
               <Th width={50}>Workspaces</Th>
               <Th screenReaderText="Actions" />
             </Tr>
@@ -869,8 +952,37 @@ function AccessTab({
           <Tbody>
             {visibleAccessGrants.map((grant) => (
               <Tr key={grant.username}>
-                <Td dataLabel="Name">{grant.name}</Td>
-                <Td dataLabel="User ID">{grant.username}</Td>
+                <Td dataLabel="Name">
+                  {grant.serviceAccountClientId ? (
+                    <Flex
+                      alignItems={{ default: "alignItemsCenter" }}
+                      spaceItems={{ default: "spaceItemsSm" }}
+                    >
+                      <FlexItem>
+                        {grant.isOwnedServiceAccount ? (
+                          <Button
+                            component="a"
+                            isInline
+                            variant="link"
+                            {...storyLinkProps(psaStories.details)}
+                          >
+                            {grant.name}
+                          </Button>
+                        ) : (
+                          grant.name
+                        )}
+                      </FlexItem>
+                      <FlexItem>
+                        <Label isCompact>Service account</Label>
+                      </FlexItem>
+                    </Flex>
+                  ) : (
+                    grant.name
+                  )}
+                </Td>
+                <Td dataLabel="User ID">
+                  {grant.serviceAccountClientId ?? grant.username}
+                </Td>
                 <Td dataLabel="Gateway role">
                   <Flex
                     alignItems={{ default: "alignItemsCenter" }}
@@ -929,7 +1041,15 @@ function AccessTab({
                       </Button>
                     </Tooltip>
                   ) : (
-                    <Button isDanger variant="link">
+                    <Button
+                      isDanger
+                      onClick={
+                        grant.serviceAccountClientId
+                          ? () => onOpenModal("remove-service-account-access")
+                          : () => onOpenModal("remove-access")
+                      }
+                      variant="link"
+                    >
                       Remove access
                     </Button>
                   )}
@@ -950,27 +1070,6 @@ function AccessTab({
             </ToolbarItem>
           </ToolbarContent>
         </Toolbar>
-      </StackItem>
-      <StackItem>
-        <Card className={styles.automationCard}>
-          <CardHeader>
-            <CardTitle>
-              <Title headingLevel="h3" size="lg">
-                Need automation access?
-              </Title>
-            </CardTitle>
-          </CardHeader>
-          <CardBody>
-            <Content component="p">
-              Use a service account for CI/CD pipelines and bots. Service
-              accounts connect with client credentials instead of a personal
-              user account.
-            </Content>
-            <Button onClick={onOpenServiceAccounts} variant="link">
-              Manage service accounts
-            </Button>
-          </CardBody>
-        </Card>
       </StackItem>
     </Stack>
   );
@@ -1006,21 +1105,34 @@ function ServiceAccountsTab({
   return (
     <Stack hasGutter>
       <StackItem>
-        <Flex justifyContent={{ default: "justifyContentSpaceBetween" }}>
-          <FlexItem>
+        <Flex
+          flexWrap={{ default: "nowrap" }}
+          justifyContent={{ default: "justifyContentSpaceBetween" }}
+        >
+          <FlexItem flex={{ default: "flex_1" }}>
             <Title headingLevel="h2" size="xl">
-              Service accounts
+              Gateway service accounts
             </Title>
             <Content component="p">
-              Use service accounts for automation. Each account exchanges client
-              credentials for short-lived JWTs that work only with this gateway.
+              Use gateway service accounts for automation on this gateway. Each
+              account exchanges client credentials for short-lived JWTs that
+              work only with this gateway. For automation that spans gateways,
+              use a{" "}
+              <Button
+                isInline
+                variant="link"
+                {...storyLinkProps(psaStories.list)}
+              >
+                platform service account
+              </Button>{" "}
+              and grant it access on the User access tab.
             </Content>
           </FlexItem>
           <FlexItem>
             <Button
-              aria-label="Refresh service accounts"
+              aria-label="Refresh gateway service accounts"
               icon={<SyncAltIcon />}
-              title="Refresh service accounts"
+              title="Refresh gateway service accounts"
               variant="plain"
             />
           </FlexItem>
@@ -1030,12 +1142,12 @@ function ServiceAccountsTab({
         <StackItem>
           <Alert
             isInline
-            title="Service accounts can be created after provisioning completes"
+            title="Gateway service accounts can be created after provisioning completes"
             variant="info"
           >
-            A service account is tied to this gateway's OpenShell identity. The
-            gateway must be running and healthy before its credentials can be
-            created and verified.
+            A gateway service account is tied to this gateway's OpenShell
+            identity. The gateway must be running and healthy before its
+            credentials can be created and verified.
           </Alert>
         </StackItem>
       ) : null}
@@ -1064,7 +1176,7 @@ function ServiceAccountsTab({
             </ToolbarItem>
             <ToolbarItem>
               <Button isDisabled={isProvisioning} variant="primary">
-                Create service account
+                Create gateway service account
               </Button>
             </ToolbarItem>
             <ToolbarItem variant="pagination">
@@ -1074,7 +1186,11 @@ function ServiceAccountsTab({
         </Toolbar>
       </StackItem>
       <StackItem>
-        <Table aria-label="Service accounts" isExpandable variant="compact">
+        <Table
+          aria-label="Gateway service accounts"
+          isExpandable
+          variant="compact"
+        >
           <Thead>
             <Tr>
               <Th screenReaderText="Row expansion" />
@@ -1240,9 +1356,11 @@ function ServiceAccountsTab({
 
 function DetailsTab({
   attention,
+  createdByServiceAccount = false,
   onChangeTab,
 }: {
   attention?: GatewayDetailAttention;
+  createdByServiceAccount?: boolean;
   onChangeTab: (tab: GatewayDetailTab) => void;
 }) {
   const placement = {
@@ -1348,7 +1466,7 @@ function DetailsTab({
                 onClick={() => onChangeTab("service-accounts")}
                 variant="link"
               >
-                Review service accounts
+                Review gateway service accounts
               </Button>
             }
             isInline
@@ -1411,7 +1529,28 @@ function DetailsTab({
                   <DescriptionListGroup>
                     <DescriptionListTerm>Created by</DescriptionListTerm>
                     <DescriptionListDescription>
-                      kim-developer
+                      {createdByServiceAccount ? (
+                        <Flex
+                          alignItems={{ default: "alignItemsCenter" }}
+                          spaceItems={{ default: "spaceItemsSm" }}
+                        >
+                          <FlexItem>
+                            <Button
+                              component="a"
+                              isInline
+                              variant="link"
+                              {...storyLinkProps(psaStories.details)}
+                            >
+                              {fleetBot.name}
+                            </Button>
+                          </FlexItem>
+                          <FlexItem>
+                            <Label isCompact>Service account</Label>
+                          </FlexItem>
+                        </Flex>
+                      ) : (
+                        "kim-developer"
+                      )}
                     </DescriptionListDescription>
                   </DescriptionListGroup>
                 </DescriptionList>
@@ -1644,88 +1783,30 @@ function DetailDialog({
   }
 
   if (modal === "add-users") {
+    return <GrantAccessDialog onClose={onClose} state="person" />;
+  }
+
+  if (modal === "grant-service-account") {
     return (
-      <Modal isOpen onClose={onClose} variant={small}>
-        <ModalHeader title="Add user" />
-        <ModalBody>
-          <Form>
-            <Stack hasGutter>
-              <StackItem>
-                <Content component="p">
-                  Search the identity directory for a user to add to the
-                  gateway.
-                </Content>
-              </StackItem>
-              <StackItem>
-                <MenuToggle isFullWidth variant="typeahead">
-                  <TextInputGroup isPlain>
-                    <TextInputGroupMain
-                      autoComplete="off"
-                      aria-autocomplete="list"
-                      aria-label="Find people"
-                      icon={<SearchIcon />}
-                      placeholder="Find people"
-                      role="combobox"
-                      value=""
-                    />
-                  </TextInputGroup>
-                </MenuToggle>
-              </StackItem>
-              <StackItem>
-                <FormGroup fieldId="add-user-role" label="Role">
-                  <Stack hasGutter>
-                    <StackItem>
-                      <Radio
-                        id="add-user-role-user"
-                        isChecked
-                        label="User"
-                        name="add-user-role"
-                        value="user"
-                      />
-                    </StackItem>
-                    <StackItem>
-                      <Radio
-                        id="add-user-role-admin"
-                        label="Admin"
-                        name="add-user-role"
-                        value="admin"
-                      />
-                    </StackItem>
-                    <StackItem>
-                      <Radio
-                        id="add-user-role-owner"
-                        label="Owner"
-                        name="add-user-role"
-                        value="owner"
-                      />
-                    </StackItem>
-                  </Stack>
-                </FormGroup>
-              </StackItem>
-              <StackItem>
-                <Checkbox
-                  id="add-user-default-workspace"
-                  isChecked
-                  label="Automatically add this user to the default workspace"
-                />
-                <HelperText>
-                  <HelperTextItem>
-                    The default workspace is shared with other gateway users.
-                  </HelperTextItem>
-                </HelperText>
-              </StackItem>
-            </Stack>
-          </Form>
-        </ModalBody>
-        <ModalFooter>
-          <Button isDisabled variant="primary">
-            Grant access
-          </Button>
-          <Button onClick={onClose} variant="link">
-            Cancel
-          </Button>
-        </ModalFooter>
-      </Modal>
+      <GrantAccessDialog onClose={onClose} state="service-account-search" />
+    );
+  }
+
+  if (modal === "grant-service-account-selected") {
+    return (
+      <GrantAccessDialog onClose={onClose} state="service-account-selected" />
+    );
+  }
+
+  if (modal === "grant-service-account-pasted") {
+    return (
+      <GrantAccessDialog onClose={onClose} state="service-account-pasted" />
+    );
+  }
+
+  if (modal === "grant-service-account-not-found") {
+    return (
+      <GrantAccessDialog onClose={onClose} state="service-account-not-found" />
     );
   }
 
@@ -1794,7 +1875,37 @@ function DetailDialog({
         <ModalHeader title="Remove access for Jordan Automation?" />
         <ModalBody>This revokes the user's access to the gateway.</ModalBody>
         <ModalFooter>
-          <Button variant="primary">Remove access</Button>
+          <Button isDanger variant="primary">
+            Remove access
+          </Button>
+          <Button onClick={onClose} variant="link">
+            Cancel
+          </Button>
+        </ModalFooter>
+      </Modal>
+    );
+  }
+
+  if (modal === "remove-service-account-access") {
+    return (
+      <Modal isOpen onClose={onClose} variant={small}>
+        <ModalHeader title={`Remove access for ${fleetBot.name}?`} />
+        <ModalBody>
+          <Stack hasGutter>
+            <StackItem>
+              {fleetBot.name} is a platform service account. Automation that
+              uses it will no longer be able to manage or use this gateway.
+            </StackItem>
+            <StackItem>
+              The account itself isn&apos;t changed, and it keeps its access to
+              other gateways.
+            </StackItem>
+          </Stack>
+        </ModalBody>
+        <ModalFooter>
+          <Button isDanger variant="primary">
+            Remove access
+          </Button>
           <Button onClick={onClose} variant="link">
             Cancel
           </Button>
@@ -1806,7 +1917,7 @@ function DetailDialog({
   if (modal === "create-service-account") {
     return (
       <Modal isOpen onClose={onClose} variant={large}>
-        <ModalHeader title="Create service account" />
+        <ModalHeader title="Create gateway service account" />
         <ModalBody>
           <Form>
             <Stack hasGutter>
@@ -1905,7 +2016,7 @@ function DetailDialog({
           </Form>
         </ModalBody>
         <ModalFooter>
-          <Button variant="primary">Create service account</Button>
+          <Button variant="primary">Create gateway service account</Button>
           <Button onClick={onClose} variant="link">
             Cancel
           </Button>
@@ -2182,16 +2293,20 @@ function DetailDialog({
 }
 
 export function GatewayDetailContent({
+  accessTypeFilter,
   activeTab: initialTab = "details",
   attention,
+  createdByServiceAccount,
   isProvisioning = false,
   modal: initialModal,
   policyDrawer,
   policyMode = "audit",
   workspaceFilter,
 }: {
+  accessTypeFilter?: AccessTypeFilter;
   activeTab?: GatewayDetailTab;
   attention?: GatewayDetailAttention;
+  createdByServiceAccount?: boolean;
   isProvisioning?: boolean;
   modal?: GatewayDetailModal;
   policyDrawer?: string;
@@ -2309,13 +2424,17 @@ export function GatewayDetailContent({
       >
         <Tabs
           activeKey={activeTab}
-          aria-label="Gateway details, connection, user access, service accounts, and policies"
+          aria-label="Gateway details, connection, user access, gateway service accounts, and policies"
           onSelect={(_event, eventKey) =>
             setActiveTab(eventKey as GatewayDetailTab)
           }
         >
           <Tab eventKey="details" title={<TabTitleText>Details</TabTitleText>}>
-            <DetailsTab attention={attention} onChangeTab={setActiveTab} />
+            <DetailsTab
+              attention={attention}
+              createdByServiceAccount={createdByServiceAccount}
+              onChangeTab={setActiveTab}
+            />
           </Tab>
           <Tab
             eventKey="connection"
@@ -2328,10 +2447,9 @@ export function GatewayDetailContent({
             title={<TabTitleText>User access</TabTitleText>}
           >
             <AccessTab
+              accessTypeFilter={accessTypeFilter}
               isProvisioning={isProvisioning}
-              onOpenServiceAccounts={() => {
-                setActiveTab("service-accounts");
-              }}
+              onOpenModal={setModal}
               onOpenWorkspaceAccess={(username) => {
                 setWorkspaceUsername(username);
                 setModal("workspace-access");
@@ -2341,7 +2459,7 @@ export function GatewayDetailContent({
           </Tab>
           <Tab
             eventKey="service-accounts"
-            title={<TabTitleText>Service accounts</TabTitleText>}
+            title={<TabTitleText>Gateway service accounts</TabTitleText>}
           >
             <ServiceAccountsTab
               attention={attention}

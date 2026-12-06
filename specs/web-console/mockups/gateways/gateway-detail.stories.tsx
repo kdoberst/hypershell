@@ -37,12 +37,20 @@ export const UserAccessWorkspaceFilter: Story = {
   args: { activeTab: "manage-access", workspaceFilter: "billing" },
 };
 
+export const UserAccessServiceAccountFilter: Story = {
+  args: { accessTypeFilter: "service-accounts", activeTab: "manage-access" },
+};
+
 export const ServiceAccounts: Story = {
   args: { activeTab: "service-accounts" },
 };
 
 export const Details: Story = {
   args: { activeTab: "details" },
+};
+
+export const DetailsCreatedByServiceAccount: Story = {
+  args: { activeTab: "details", createdByServiceAccount: true },
 };
 
 export const GatewayHealthAttention: Story = {
@@ -76,6 +84,25 @@ export const AddUsers: Story = {
   args: { activeTab: "manage-access", modal: "add-users" },
 };
 
+export const GrantAccessToServiceAccount: Story = {
+  args: { activeTab: "manage-access", modal: "grant-service-account" },
+};
+
+export const GrantAccessServiceAccountSelected: Story = {
+  args: { activeTab: "manage-access", modal: "grant-service-account-selected" },
+};
+
+export const GrantAccessPastedClientId: Story = {
+  args: { activeTab: "manage-access", modal: "grant-service-account-pasted" },
+};
+
+export const GrantAccessClientIdNotFound: Story = {
+  args: {
+    activeTab: "manage-access",
+    modal: "grant-service-account-not-found",
+  },
+};
+
 export const WorkspaceAccess: Story = {
   args: { activeTab: "manage-access", modal: "workspace-access" },
 };
@@ -86,6 +113,10 @@ export const ChangeOwnRole: Story = {
 
 export const RemoveAccess: Story = {
   args: { activeTab: "manage-access", modal: "remove-access" },
+};
+
+export const RemoveServiceAccountAccess: Story = {
+  args: { activeTab: "manage-access", modal: "remove-service-account-access" },
 };
 
 export const CreateServiceAccount: Story = {
