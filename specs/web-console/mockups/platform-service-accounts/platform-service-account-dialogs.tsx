@@ -3,7 +3,6 @@ import {
   AlertActionCloseButton,
   AlertGroup,
   Button,
-  Checkbox,
   ClipboardCopy,
   Content,
   DescriptionList,
@@ -60,7 +59,6 @@ export type PlatformServiceAccountModal =
   | "create-invalid"
   | "create-error"
   | "secret"
-  | "secret-leave"
   | "edit"
   | "edit-invalid"
   | "regenerate"
@@ -367,7 +365,10 @@ function SecretDialog({
   onClose: () => void;
   regenerated?: boolean;
 }) {
-  const [acknowledged, setAcknowledged] = useState(false);
+  /*
+   * Departures from one-time-secret.md (approved): no acknowledgement
+   * checkbox and no leave confirmation. The info alert is the only reminder.
+   */
   const [isLoginExpanded, setIsLoginExpanded] = useState(true);
   const [isCiExpanded, setIsCiExpanded] = useState(false);
   return (
@@ -384,12 +385,15 @@ function SecretDialog({
           <StackItem>
             <Alert
               isInline
-              title="Save the client secret now"
-              variant="warning"
+              title="Save the client secret before you close this dialog"
+              variant="info"
             >
-              HyperShell can&apos;t show this secret again. Store it in your
-              organization&apos;s secret manager before you close this dialog.
-              {regenerated ? " The previous secret has stopped working." : null}
+              This is the only time HyperShell shows it. Copy it into your
+              organization&apos;s secret manager - you&apos;ll use it with the
+              client ID to log in.
+              {regenerated
+                ? " The previous secret has stopped working, so update anything that still uses it."
+                : null}
             </Alert>
           </StackItem>
           <StackItem>
@@ -461,49 +465,11 @@ function SecretDialog({
               </Stack>
             </ExpandableSection>
           </StackItem>
-          <StackItem>
-            <Checkbox
-              id="psa-secret-acknowledged"
-              isChecked={acknowledged}
-              label="I saved the client secret. I understand it can't be shown again."
-              onChange={(_event, checked) => setAcknowledged(checked)}
-            />
-          </StackItem>
         </Stack>
       </ModalBody>
       <ModalFooter>
         <Button onClick={onClose} variant="primary">
           Done
-        </Button>
-      </ModalFooter>
-    </Modal>
-  );
-}
-
-function LeaveSecretDialog({
-  account,
-  onClose,
-}: {
-  account: PlatformServiceAccount;
-  onClose: () => void;
-}) {
-  return (
-    <Modal isOpen onClose={onClose} variant={ModalVariant.small}>
-      <ModalHeader
-        title="Leave without saving the client secret?"
-        titleIconVariant="warning"
-      />
-      <ModalBody>
-        HyperShell can&apos;t show the secret for {account.name} again. If you
-        didn&apos;t save it, you&apos;ll need to regenerate the secret, which
-        stops the current one from working.
-      </ModalBody>
-      <ModalFooter>
-        <Button onClick={onClose} variant="primary">
-          Go back to the secret
-        </Button>
-        <Button isDanger onClick={onClose} variant="link">
-          Leave without saving
         </Button>
       </ModalFooter>
     </Modal>
@@ -885,8 +851,6 @@ export function PlatformServiceAccountDialog({
       return <CreateDialog onClose={onClose} variant="api-error" />;
     case "secret":
       return <SecretDialog account={account} onClose={onClose} />;
-    case "secret-leave":
-      return <LeaveSecretDialog account={account} onClose={onClose} />;
     case "edit":
       return <EditDialog account={account} onClose={onClose} />;
     case "edit-invalid":

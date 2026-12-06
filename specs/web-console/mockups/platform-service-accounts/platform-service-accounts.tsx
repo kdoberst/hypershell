@@ -78,7 +78,6 @@ function accountForModal(
 ): PlatformServiceAccount {
   switch (modal) {
     case "secret":
-    case "secret-leave":
       return newAccount;
     case "delete":
       return nightlyEvalRunner;

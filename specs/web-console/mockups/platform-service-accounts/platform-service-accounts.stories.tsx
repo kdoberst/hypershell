@@ -27,9 +27,6 @@ export const CreateValidationError: Story = {
 };
 export const CreateApiError: Story = { args: { modal: "create-error" } };
 export const SecretAfterCreate: Story = { args: { modal: "secret" } };
-export const LeaveWithoutSavingSecret: Story = {
-  args: { modal: "secret-leave" },
-};
 
 /* Row actions */
 export const Edit: Story = { args: { modal: "edit" } };
