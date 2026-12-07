@@ -163,12 +163,10 @@ function ListPagination({
 
 function ListToolbar({
   filtered = false,
-  isPlatformAdmin = false,
   itemCount,
   onCreate,
 }: {
   filtered?: boolean;
-  isPlatformAdmin?: boolean;
   itemCount: number;
   onCreate: () => void;
 }) {
@@ -276,15 +274,6 @@ function ListToolbar({
           <ListPagination itemCount={itemCount} variant="top" />
         </ToolbarItem>
       </ToolbarContent>
-      <ToolbarContent>
-        <ToolbarItem>
-          <Content component="small">
-            {isPlatformAdmin
-              ? `Showing all ${itemCount} platform service accounts. As a platform admin you can see and manage every account.`
-              : `Showing the ${itemCount} platform service accounts you own.`}
-          </Content>
-        </ToolbarItem>
-      </ToolbarContent>
     </Toolbar>
   );
 }
@@ -335,23 +324,14 @@ function AccountsTable({
         {rows.map((account) => (
           <Tr key={account.id}>
             <Td dataLabel="Name">
-              <Stack>
-                <StackItem>
-                  <Button
-                    component="a"
-                    {...storyLinkProps(psaStories.details)}
-                    isInline
-                    variant="link"
-                  >
-                    {account.name}
-                  </Button>
-                </StackItem>
-                {account.description ? (
-                  <StackItem>
-                    <Content component="small">{account.description}</Content>
-                  </StackItem>
-                ) : null}
-              </Stack>
+              <Button
+                component="a"
+                {...storyLinkProps(psaStories.details)}
+                isInline
+                variant="link"
+              >
+                {account.name}
+              </Button>
             </Td>
             <Td dataLabel="Status">
               <PlatformServiceAccountStatusLabel status={account.status} />
@@ -469,7 +449,6 @@ function ListBody({
       <StackItem>
         <ListToolbar
           filtered={filtered}
-          isPlatformAdmin={isPlatformAdmin}
           itemCount={filtered ? 0 : rows.length}
           onCreate={onCreate}
         />
