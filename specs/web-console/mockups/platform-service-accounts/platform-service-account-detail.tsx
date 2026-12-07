@@ -70,6 +70,7 @@ import {
   fleetBotHiddenGatewayCount,
   analyticsSync,
   hsctlLoginCommand,
+  ownerUsernames,
   paymentsCi,
   psaStories,
   type PlatformServiceAccount,
@@ -445,6 +446,11 @@ function OwnersTab({
               <Th
                 sort={{ columnIndex: 1, onSort: () => undefined, sortBy: {} }}
               >
+                User ID
+              </Th>
+              <Th
+                sort={{ columnIndex: 2, onSort: () => undefined, sortBy: {} }}
+              >
                 Added
               </Th>
               <Th screenReaderText="Actions" />
@@ -455,6 +461,9 @@ function OwnersTab({
               <Tr key={owner}>
                 <Td dataLabel="Name">
                   {owner === currentUser ? `${owner} (you)` : owner}
+                </Td>
+                <Td dataLabel="User ID">
+                  {ownerUsernames[owner] ?? "Unknown"}
                 </Td>
                 <Td dataLabel="Added">{ownerAdded[owner] ?? "Unknown"}</Td>
                 <Td isActionCell modifier="fitContent">

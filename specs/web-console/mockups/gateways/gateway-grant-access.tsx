@@ -42,18 +42,23 @@ import {
  *
  * Finding an account: the caller can list only the platform service accounts
  * they own (or all of them as a platform admin). To grant another team's
- * account, they paste its client ID. Resolving a pasted client ID to a name
- * needs a small API lookup that does not exist yet. The grant request itself
- * takes the account ID, which is the client ID without the `hs-psa-` prefix.
+ * account, they paste its client ID. A pasted client ID is resolved by the
+ * gateway access lookup (#1262), which returns the account's ID, name, status,
+ * and whether it already has access to this gateway. The grant request sends
+ * the `id` from that lookup (or from the owned-accounts list) as
+ * `service_account_id`; the UI never derives it from the client ID.
  */
 export type GrantAccessState =
   | "person"
   | "service-account-search"
   | "service-account-selected"
   | "service-account-pasted"
+  | "service-account-pasted-unavailable"
   | "service-account-not-found";
 
 const otherTeamAccount = otherTeamsAccounts[0] ?? accounts[0];
+/* Another team's account that already has User access to this gateway. */
+const otherTeamGrantedAccount = otherTeamsAccounts[1] ?? accounts[0];
 const unknownClientId = "hs-psa-8Kq2WzRt5YbN";
 
 type AccountOption = {
@@ -156,9 +161,11 @@ function ServiceAccountFields({ state }: { state: GrantAccessState }) {
       ? releasePipeline.name
       : state === "service-account-pasted"
         ? otherTeamAccount.clientId
-        : state === "service-account-not-found"
-          ? unknownClientId
-          : "";
+        : state === "service-account-pasted-unavailable"
+          ? otherTeamGrantedAccount.clientId
+          : state === "service-account-not-found"
+            ? unknownClientId
+            : "";
   const isNotFound = state === "service-account-not-found";
 
   return (
@@ -179,7 +186,13 @@ function ServiceAccountFields({ state }: { state: GrantAccessState }) {
                 isFullWidth
                 onClick={() => setIsOpen((open) => !open)}
                 ref={toggleRef}
-                status={isNotFound ? "danger" : undefined}
+                status={
+                  isNotFound
+                    ? "danger"
+                    : state === "service-account-pasted-unavailable"
+                      ? "warning"
+                      : undefined
+                }
                 variant="typeahead"
               >
                 <TextInputGroup isPlain>
@@ -220,6 +233,11 @@ function ServiceAccountFields({ state }: { state: GrantAccessState }) {
               ) : state === "service-account-pasted" ? (
                 <HelperTextItem variant="success">
                   Found {otherTeamAccount.name}
+                </HelperTextItem>
+              ) : state === "service-account-pasted-unavailable" ? (
+                <HelperTextItem variant="warning">
+                  Found {otherTeamGrantedAccount.name}. It already has access to
+                  this gateway (User). To change its role, use the access list.
                 </HelperTextItem>
               ) : isNotFound ? (
                 <HelperTextItem variant="error">

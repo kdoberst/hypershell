@@ -96,6 +96,13 @@ export const GrantAccessPastedClientId: Story = {
   args: { activeTab: "manage-access", modal: "grant-service-account-pasted" },
 };
 
+export const GrantAccessPastedClientIdUnavailable: Story = {
+  args: {
+    activeTab: "manage-access",
+    modal: "grant-service-account-pasted-unavailable",
+  },
+};
+
 export const GrantAccessClientIdNotFound: Story = {
   args: {
     activeTab: "manage-access",

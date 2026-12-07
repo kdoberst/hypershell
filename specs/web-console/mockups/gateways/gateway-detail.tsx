@@ -109,6 +109,7 @@ export type GatewayDetailModal =
   | "grant-service-account"
   | "grant-service-account-selected"
   | "grant-service-account-pasted"
+  | "grant-service-account-pasted-unavailable"
   | "grant-service-account-not-found"
   | "remove-service-account-access"
   | "workspace-access"
@@ -1801,6 +1802,15 @@ function DetailDialog({
   if (modal === "grant-service-account-pasted") {
     return (
       <GrantAccessDialog onClose={onClose} state="service-account-pasted" />
+    );
+  }
+
+  if (modal === "grant-service-account-pasted-unavailable") {
+    return (
+      <GrantAccessDialog
+        onClose={onClose}
+        state="service-account-pasted-unavailable"
+      />
     );
   }
 
