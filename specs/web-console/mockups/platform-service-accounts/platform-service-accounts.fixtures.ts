@@ -38,6 +38,18 @@ export type AccountGateway = {
 /** The signed-in mock user. */
 export const currentUser = "Ada Lovelace";
 
+/*
+ * Usernames for the people in these mockups. The owners list returns
+ * username, name, and email for each owner (#1262).
+ */
+export const ownerUsernames: Record<string, string> = {
+  "Ada Lovelace": "alovelace",
+  "Lee Okafor": "lokafor",
+  "Marcus Lindqvist": "mlindqvist",
+  "Priya Raman": "praman",
+  "Sofia Ortega": "sortega",
+};
+
 export const accounts: PlatformServiceAccount[] = [
   {
     id: "35GtY7kPqW2n",
