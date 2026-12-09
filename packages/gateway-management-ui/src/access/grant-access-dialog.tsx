@@ -42,6 +42,7 @@ import {
 } from "../application/gateway-types";
 import { useGatewayUi } from "../gateway-ui-provider";
 import { messages } from "../messages";
+import { modalMenuAppendTo } from "../shared/modal-menu";
 import { useDebouncedValue } from "../shared/use-debounced-value";
 import {
   accessDirectoryQueryKey,
@@ -180,7 +181,12 @@ function DirectoryTypeahead({
           isOpen={isOpen}
           maxMenuHeight="min(20rem, 40vh)"
           onOpenChange={setIsOpen}
-          popperProps={{ preventOverflow: true }}
+          // Rendered next to the dialog, where screen readers can reach the
+          // options and the dialog does not clip them (WEB-ACC-04).
+          popperProps={{
+            appendTo: modalMenuAppendTo(inputId),
+            preventOverflow: true,
+          }}
           onSelect={(_event, value) => {
             if (typeof value === "string") {
               choose(value);

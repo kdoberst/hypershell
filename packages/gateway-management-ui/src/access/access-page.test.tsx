@@ -459,7 +459,9 @@ describe("AccessPage", () => {
         name: "Search the identity directory",
       }),
     );
-    await user1.click(await screen.findByText(/Dana Scully/u));
+    await user1.click(
+      await screen.findByRole("option", { name: /Dana Scully/u }),
+    );
 
     // Owner is offered to owner callers.
     expect(within(dialog).getByRole("radio", { name: /Owner/u })).toBeTruthy();
@@ -922,6 +924,18 @@ describe("AccessPage", () => {
         name: "Grant access",
       });
       expect(confirm.hasAttribute("disabled")).toBe(true);
+    });
+
+    // Verifies: WEB-ACC-04.03
+    it("keeps the finder's options reachable while the dialog updates", async () => {
+      const { finder, user1 } = await openAccountChoice();
+      // Typing updates the dialog, and the open dialog then hides everything
+      // else on the page from assistive technologies again (aria-hidden).
+      await user1.type(finder, "release");
+
+      expect(
+        await screen.findByRole("option", { name: /release-pipeline/u }),
+      ).toBeTruthy();
     });
 
     // Verifies: WEB-ACC-12.01

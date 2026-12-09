@@ -162,6 +162,8 @@ With **Person** selected, the dialog SHALL show a searchable picker of people fr
 
 The person picker SHALL be a PatternFly typeahead with its own search box, modeled on the existing async typeahead (`gateway-placement-select`): debounced input, cancellation, a loading sentinel, a localized no-results state, and an error state with retry. It SHALL list candidates by display name and username and SHALL allow selecting any realm user, including users who have never signed in to HyperShell.
 
+The person picker and the account finder SHALL keep their options reachable by assistive technologies and unclipped while the dialog is open: the open dialog hides the rest of the page from assistive technologies, so the options SHALL NOT render in that hidden content, and the dialog's scrolling content SHALL NOT cut them off (`modalMenuAppendTo`, `standards/ui/accessibility.spec.md`).
+
 Selecting a person SHALL show the role assignment (WEB-ACC-05) for that person in the same dialog. The grant request for a person SHALL send `username` and SHALL NOT send `service_account_id`.
 
 #### Scenario: WEB-ACC-04.01 -- Grant access searches the realm directory
@@ -177,6 +179,13 @@ Selecting a person SHALL show the role assignment (WEB-ACC-05) for that person i
 - WHEN the administrator selects **Platform service account** and then **Person** again
 - THEN no person SHALL be selected
 - AND the confirm action SHALL be disabled until a subject is selected
+
+#### Scenario: WEB-ACC-04.03 -- Picker options are reachable by assistive technologies
+
+- GIVEN the **Grant access** dialog is open with **Platform service account** selected
+- WHEN an administrator types `release` in the account finder, which updates the dialog
+- THEN `release-pipeline` SHALL still be exposed to assistive technologies as an option
+- AND the options SHALL NOT be cut off by the dialog
 
 ---
 
