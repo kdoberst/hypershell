@@ -29,6 +29,7 @@ import type {
 } from "../application/gateway-types";
 import { useGatewayUi } from "../gateway-ui-provider";
 import { messages } from "../messages";
+import { modalMenuAppendTo } from "../shared/modal-menu";
 import { useDebouncedValue } from "../shared/use-debounced-value";
 import {
   accessSearchDebounceMilliseconds,
@@ -322,7 +323,12 @@ export function PlatformServiceAccountFinder({
               choose(value);
             }
           }}
-          popperProps={{ preventOverflow: true }}
+          // Rendered next to the dialog, where screen readers can reach the
+          // options and the dialog does not clip them (WEB-ACC-04).
+          popperProps={{
+            appendTo: modalMenuAppendTo(inputId),
+            preventOverflow: true,
+          }}
           selected={selectedOption?.clientId}
           toggle={toggle}
           variant="typeahead"
